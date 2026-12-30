@@ -2,7 +2,7 @@ export const yearRewind = {
   slug: 'year-rewind',
   name: 'Year Rewind',
   description:
-    'A New Year scroll through 2026 photos, thank-you notes, and fireworks into 2027 — with distinct looks for partner, friends, and family.',
+    'The Last Night of 2026: 11:59 opening, developing calendar prints, sealed thank-you letter, midnight fireworks by the water, and dawn wish lanterns.',
   templateId: 'year_rewind',
   occasions: ['new_year'],
   recipientTypes: ['partner', 'friend', 'family'],

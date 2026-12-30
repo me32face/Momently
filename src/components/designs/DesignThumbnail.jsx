@@ -22,37 +22,28 @@ export function DesignThumbnail({ design, className = 'h-44', animate = true }) 
       <div
         className={`relative flex w-full flex-col items-center justify-center overflow-hidden p-4 text-center ${className}`}
         style={{
-          background:
-            'linear-gradient(155deg, #190d22 0%, #2a1535 55%, #1b140d 100%)',
-          color: '#fdf2f4',
+          backgroundImage: 'url(/assets/newyear/fireworks-poster.jpg)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          color: '#fff8ec',
         }}
       >
-        {/* Subtle look-color dots representing Partner, Friend, Family */}
-        <span
+        <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-4 top-4 h-2.5 w-2.5 rounded-full bg-[#ecc0c9] opacity-80 shadow-[0_0_10px_#ecc0c9]"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(180deg, rgba(24,10,16,0.52) 0%, rgba(16,10,18,0.45) 55%, rgba(12,8,10,0.82) 100%)',
+          }}
         />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-5 top-6 h-2.5 w-2.5 rounded-[2px] bg-[#38f2d8] opacity-85"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-5 left-6 h-2.5 w-2.5 rounded-full bg-[#f0c874] opacity-85 shadow-[0_0_10px_#f0c874]"
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-4 right-5 h-2.5 w-2.5 rounded-[2px] bg-[#ff5ca8] opacity-80"
-        />
-
-        <span className="rounded-full border border-[#ecc0c9]/35 bg-[#361d40]/75 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#ecc0c9]">
-          2026 Rewind
+        <span className="relative z-10 rounded-full border border-[#f0c46c]/45 bg-black/45 px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f0c46c] backdrop-blur-xs">
+          11:59 → Dawn
         </span>
-        <p className="mt-2 font-display text-4xl font-bold leading-none tracking-tight text-[#fdf2f4]">
+        <p className="relative z-10 mt-2 font-display text-3xl font-semibold leading-tight tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]">
           2026 → 2027
         </p>
-        <p className="mt-1.5 font-script text-xl text-[#f0c874]">
-          Photos · Thanks · Fireworks
+        <p className="relative z-10 mt-1 font-script text-lg text-[#f7dca8] drop-shadow-[0_1px_6px_rgba(0,0,0,0.6)]">
+          Prints · Letter · Fireworks · Dawn
         </p>
       </div>
     );

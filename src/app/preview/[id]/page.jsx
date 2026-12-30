@@ -10,7 +10,7 @@ import { Theme } from '@/models/Theme';
 import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
 import { PartyPop } from '@/components/templates/PartyPop';
-import { YearRewind } from '@/components/templates/YearRewind';
+import { LastNightOf2026 } from '@/components/templates/LastNightOf2026';
 
 export const metadata = {
   title: 'Owner preview — Momently',
@@ -118,7 +118,7 @@ export default async function OwnerPreviewPage({ params }) {
           mode="full"
         />
       ) : page.templateId === 'year_rewind' ? (
-        <YearRewind
+        <LastNightOf2026
           data={pageData}
           photos={photos}
           reasons={Array.isArray(page.reasons) ? page.reasons.filter(Boolean) : []}

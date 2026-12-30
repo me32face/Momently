@@ -14,7 +14,7 @@ import { ReportButton } from '@/components/surprise/ReportModal';
 import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
 import { PartyPop } from '@/components/templates/PartyPop';
-import { YearRewind } from '@/components/templates/YearRewind';
+import { LastNightOf2026 } from '@/components/templates/LastNightOf2026';
 
 export const dynamic = 'force-dynamic';
 
@@ -152,7 +152,9 @@ export default async function SurprisePage({ params }) {
   // UNLOCKED: fetch private content (including reasons) and versioned streaming photo URLs.
   const [contentPage, photoDocs] = await Promise.all([
     Page.findById(gatePage._id)
-      .select('recipientName recipientType senderName headline message finalRevealText reasons occasion')
+      .select(
+        'recipientName recipientType recipientRelation senderName headline message finalRevealText reasons occasion'
+      )
       .lean(),
     Photo.find({ pageId: gatePage._id }).sort({ order: 1, createdAt: 1 }).lean(),
   ]);
@@ -212,7 +214,7 @@ export default async function SurprisePage({ params }) {
 
   if (gatePage.templateId === 'year_rewind') {
     return (
-      <YearRewind
+      <LastNightOf2026
         data={pageData}
         photos={photos}
         reasons={Array.isArray(contentPage.reasons) ? contentPage.reasons.filter(Boolean) : []}

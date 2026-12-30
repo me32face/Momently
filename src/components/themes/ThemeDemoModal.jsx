@@ -5,7 +5,7 @@ import { X } from 'lucide-react';
 import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
 import { PartyPop } from '@/components/templates/PartyPop';
-import { YearRewindDemoClient } from '@/components/demo/YearRewindDemoClient';
+import { LastNightDemoClient } from '@/components/demo/LastNightDemoClient';
 import { partyPopDemoData } from '@/components/demo/partyPopDemoData';
 import { getThemeDemoPayload } from '@/components/themes/effects/demoData';
 
@@ -81,7 +81,7 @@ export function ThemeDemoModal({ theme, onClose, onSelect, selectLabel = 'Use th
         ) : theme.templateId === 'party_pop' ? (
           <PartyPop {...partyPopDemoData} mode="full" />
         ) : theme.templateId === 'year_rewind' ? (
-          <YearRewindDemoClient showUseLink={false} />
+          <LastNightDemoClient />
         ) : (
           <MidnightEnvelope
             data={sample.data}

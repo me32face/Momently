@@ -1,10 +1,10 @@
-import { YearRewindDemoClient } from '@/components/demo/YearRewindDemoClient';
+import { LastNightDemoClient } from '@/components/demo/LastNightDemoClient';
 
 export const metadata = {
-  title: 'Year Rewind Demo — Momently',
+  title: 'The Last Night of 2026 — Demo — Momently',
   robots: { index: false, follow: false },
 };
 
 export default function YearRewindDemoPage() {
-  return <YearRewindDemoClient />;
+  return <LastNightDemoClient />;
 }

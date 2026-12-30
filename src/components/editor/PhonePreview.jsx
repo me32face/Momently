@@ -6,7 +6,7 @@ import { OCCASIONS } from '@/lib/constants';
 import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
 import { PartyPop } from '@/components/templates/PartyPop';
-import { YearRewind } from '@/components/templates/YearRewind';
+import { LastNightOf2026 } from '@/components/templates/LastNightOf2026';
 import { SmartPhoto } from '@/components/ui/SmartPhoto';
 
 const OCCASION_LABELS = new Map(OCCASIONS.map((o) => [o.id, o.label]));
@@ -61,7 +61,7 @@ export function PhonePreview({ draft, theme, photos = [] }) {
             mode="embedded"
           />
         ) : isYearRewind ? (
-          <YearRewind
+          <LastNightOf2026
             data={draft}
             photos={photos}
             reasons={(draft.reasons || []).filter((r) => r && r.trim())}
@@ -182,7 +182,7 @@ export function PhonePreview({ draft, theme, photos = [] }) {
                   ))}
                 </div>
               ) : isYearRewind ? (
-          <YearRewind
+          <LastNightOf2026
             data={draft}
             photos={photos}
             reasons={(draft.reasons || []).filter((r) => r && r.trim())}
