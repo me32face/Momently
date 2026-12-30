@@ -8,6 +8,7 @@ export const OCCASIONS = [
   { id: 'vishu', label: 'Vishu', shortLabel: 'Vishu' },
   { id: 'eid', label: 'Eid', shortLabel: 'Eid' },
   { id: 'christmas', label: 'Christmas', shortLabel: 'Christmas' },
+  { id: 'new_year', label: 'New Year', shortLabel: 'New Year' },
   { id: 'other', label: 'Celebration', shortLabel: 'Other' },
 ];
 
@@ -20,6 +21,15 @@ export const RECIPIENT_TYPES = [
 ];
 
 export const RECIPIENT_TYPE_IDS = RECIPIENT_TYPES.map((item) => item.id);
+
+export const RECIPIENT_RELATIONS = [
+  { id: 'mum', label: 'Mum' },
+  { id: 'dad', label: 'Dad' },
+  { id: 'sibling', label: 'Sibling' },
+  { id: 'cousin', label: 'Cousin' },
+];
+
+export const RECIPIENT_RELATION_IDS = RECIPIENT_RELATIONS.map((item) => item.id);
 
 export const TEMPLATES = [
   {
@@ -41,6 +51,26 @@ export const TEMPLATES = [
     built: true,
     accentPreview: '#b8324f',
     bgPreview: '#fdf6ef',
+  },
+  {
+    id: 'party_pop',
+    name: 'Party Pop',
+    tagline: 'Sticker-book birthday surprise with gift box, balloons, and candles',
+    bestFor: 'Friends & loud, funny birthdays',
+    defaultOccasions: ['birthday'],
+    built: true,
+    accentPreview: '#FF6B57',
+    bgPreview: '#FFF6E9',
+  },
+  {
+    id: 'year_rewind',
+    name: 'Year Rewind',
+    tagline: '2026 memory rewind with thank-you notes and fireworks into 2027',
+    bestFor: 'Partner, friends & family on New Year',
+    defaultOccasions: ['new_year'],
+    built: true,
+    accentPreview: '#e6b3bd',
+    bgPreview: '#1c1026',
   },
   {
     id: 'story_timeline',
@@ -98,6 +128,10 @@ export const LANGUAGE_IDS = LANGUAGES.map((item) => item.id);
 export const LIMITS = {
   MAX_PHOTOS_PER_PAGE: 10,
   ABSOLUTE_MAX_PHOTOS_PER_PAGE: 30,
+  DEFAULT_MAX_PAGES_PER_USER: 3,
+  ABSOLUTE_MAX_PAGES_PER_USER: 50,
+  DEFAULT_MAX_PHOTOS_PER_USER: 60,
+  ABSOLUTE_MAX_PHOTOS_PER_USER: 500,
   HEART_COLLAGE_MAX_PHOTOS: 10,
   MAX_PHOTO_BYTES: 2 * 1024 * 1024, // 2 MB compressed ceiling
   MIN_PASSCODE_LENGTH: 6,

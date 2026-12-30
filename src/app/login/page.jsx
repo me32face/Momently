@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { ArrowLeft, Lock } from 'lucide-react';
 import { auth, signIn } from '@/auth';
 import { sanitizeCallbackUrl } from '@/lib/auth/email';
+import { SubmitButton } from '@/components/ui/SubmitButton';
 
 export const metadata = {
   title: 'Sign in — Momently',
@@ -58,12 +59,12 @@ export default async function LoginPage({ searchParams }) {
               await signIn('google', { redirectTo: callbackUrl });
             }}
           >
-            <button
-              type="submit"
+            <SubmitButton
+              pendingText="Connecting to Google…"
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-medium text-[var(--accent-contrast)] transition-opacity hover:opacity-90"
             >
               Continue with Google
-            </button>
+            </SubmitButton>
           </form>
 
           <p className="mt-5 text-center text-xs leading-relaxed text-[var(--muted)]">

@@ -10,6 +10,8 @@ All assets used in Momently must allow commercial and non-commercial web use and
 | Plus Jakarta Sans | UI & body text | SIL Open Font License 1.1 | Google Fonts (`https://fonts.google.com/specimen/Plus+Jakarta+Sans`) |
 | Caveat | Handwritten accents (themes) | SIL Open Font License 1.1 | Google Fonts (`https://fonts.google.com/specimen/Caveat`) |
 | Playfair Display | Editorial timeline headings | SIL Open Font License 1.1 | Google Fonts (`https://fonts.google.com/specimen/Playfair+Display`) |
+| Fredoka | Playful display headings (Party Pop) | SIL Open Font License 1.1 | Google Fonts (`https://fonts.google.com/specimen/Fredoka`) |
+| Nunito | Rounded body text (Party Pop) | SIL Open Font License 1.1 | Google Fonts (`https://fonts.google.com/specimen/Nunito`) |
 
 ## Icons
 

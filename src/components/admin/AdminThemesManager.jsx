@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Loader2, XCircle } from 'lucide-react';
 import { getThemeStyle } from '@/lib/themes/applyTheme';
 import { OCCASIONS, TEMPLATES } from '@/lib/constants';
 
@@ -214,7 +214,13 @@ export function AdminThemesManager({ initialThemes = [] }) {
                     ) : null}
                   </div>
 
-                  <div className="flex flex-wrap gap-2 border-t border-[var(--border)] pt-3">
+                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
+                    {isBusy ? (
+                      <Loader2
+                        className="h-4 w-4 animate-spin text-[var(--accent)]"
+                        aria-label="Updating theme status"
+                      />
+                    ) : null}
                     <button
                       type="button"
                       disabled={isBusy || theme.status === 'approved'}

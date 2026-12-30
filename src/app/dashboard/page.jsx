@@ -1,10 +1,15 @@
 import Link from 'next/link';
-import { ImagePlus, Palette, ShieldAlert } from 'lucide-react';
+import { ImagePlus, Palette, ShieldAlert, Users } from 'lucide-react';
 import { requirePageUser } from '@/lib/auth/guards';
 import { connectDB } from '@/lib/db';
+import {
+  getEffectivePageLimit,
+  getEffectiveUserPhotoLimit,
+} from '@/lib/storage/syncCounters';
 import { serializeOwnerPage } from '@/lib/validation/page';
 import { Page } from '@/models/Page';
 import { Photo } from '@/models/Photo';
+import { User } from '@/models/User';
 import { SignOutButton } from '@/components/auth/SignOutButton';
 import { DashboardPagesList } from '@/components/dashboard/DashboardPagesList';
 import { AccountDeleteSection } from '@/components/dashboard/AccountDeleteSection';
@@ -20,7 +25,10 @@ export default async function DashboardPage({ searchParams }) {
   const createdSlug = typeof params?.created === 'string' ? params.created : '';
 
   await connectDB();
-  const docs = await Page.find({ ownerId: user.id }).sort({ updatedAt: -1 }).lean();
+  const [docs, dbUser] = await Promise.all([
+    Page.find({ ownerId: user.id }).sort({ updatedAt: -1 }).lean(),
+    User.findById(user.id).select('pageLimit totalPhotoLimit').lean(),
+  ]);
   const pageIds = docs.map((p) => p._id);
   const counts =
     pageIds.length > 0
@@ -30,6 +38,13 @@ export default async function DashboardPage({ searchParams }) {
         ])
       : [];
   const countMap = new Map(counts.map((c) => [c._id.toString(), c.count]));
+  const totalPhotosUsed = counts.reduce((sum, row) => sum + (row.count || 0), 0);
+  const quota = {
+    pageCount: docs.length,
+    pageLimit: getEffectivePageLimit(dbUser),
+    photoCount: totalPhotosUsed,
+    totalPhotoLimit: getEffectiveUserPhotoLimit(dbUser),
+  };
   const initialPages = docs.map((page) =>
     serializeOwnerPage(page, countMap.get(page._id.toString()) || 0)
   );
@@ -67,7 +82,19 @@ export default async function DashboardPage({ searchParams }) {
         </div>
 
         {user.isAdmin ? (
-          <section className="mt-8 grid gap-4 sm:grid-cols-3" aria-label="Admin shortcuts">
+          <section className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Admin shortcuts">
+            <Link
+              href="/admin/users"
+              className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--surface-elevated)]"
+            >
+              <Users className="mt-0.5 h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+              <div>
+                <h2 className="font-semibold">Users &amp; Storage</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                  View usage &amp; adjust limits.
+                </p>
+              </div>
+            </Link>
             <Link
               href="/admin/themes"
               className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--surface-elevated)]"
@@ -107,7 +134,11 @@ export default async function DashboardPage({ searchParams }) {
           </section>
         ) : null}
 
-        <DashboardPagesList initialPages={initialPages} createdSlug={createdSlug} />
+        <DashboardPagesList
+          initialPages={initialPages}
+          createdSlug={createdSlug}
+          quota={quota}
+        />
         <AccountDeleteSection />
       </main>
     </div>

@@ -5,9 +5,16 @@ import { connectDB } from '@/lib/db';
 import { ensureSeedThemes } from '@/lib/themes/seedDb';
 import { hashPasscode } from '@/lib/security/passcode';
 import { createPageSchema, serializeOwnerPage } from '@/lib/validation/page';
+import { LIVE_TEMPLATE_IDS } from '@/lib/designs/catalog';
+import {
+  getEffectivePageLimit,
+  releasePageSlot,
+  reservePageSlot,
+} from '@/lib/storage/syncCounters';
 import { Page } from '@/models/Page';
 import { Photo } from '@/models/Photo';
 import { Theme } from '@/models/Theme';
+import { User } from '@/models/User';
 
 export async function GET() {
   const { user, errorResponse } = await requireApiUser();
@@ -61,10 +68,30 @@ export async function POST(request) {
   }
 
   const data = parsed.data;
+  if (!LIVE_TEMPLATE_IDS.includes(data.templateId)) {
+    return NextResponse.json(
+      { error: 'Please pick one of the currently available designs.' },
+      { status: 400 }
+    );
+  }
+
+  let pageSlotReserved = false;
 
   try {
     await connectDB();
     await ensureSeedThemes();
+
+    const dbUser = await User.findById(user.id).select('pageLimit pageCount').lean();
+    const effectivePageLimit = getEffectivePageLimit(dbUser);
+
+    const reservation = await reservePageSlot({
+      userId: user.id,
+      pageLimit: effectivePageLimit,
+    });
+    if (!reservation.ok) {
+      return NextResponse.json({ error: reservation.error }, { status: 403 });
+    }
+    pageSlotReserved = true;
 
     const theme = await Theme.findOne({
       slug: data.themeSlug,
@@ -73,6 +100,8 @@ export async function POST(request) {
     }).lean();
 
     if (!theme) {
+      await releasePageSlot({ userId: user.id });
+      pageSlotReserved = false;
       return NextResponse.json(
         { error: 'Please pick an approved theme for this template.' },
         { status: 400 }
@@ -84,6 +113,8 @@ export async function POST(request) {
     if (data.showCountdown && data.revealAt) {
       const parsedDate = new Date(data.revealAt);
       if (Number.isNaN(parsedDate.getTime())) {
+        await releasePageSlot({ userId: user.id });
+        pageSlotReserved = false;
         return NextResponse.json({ error: 'Invalid reveal date/time.' }, { status: 400 });
       }
       revealAtDate = parsedDate;
@@ -97,6 +128,7 @@ export async function POST(request) {
       slug,
       occasion: data.occasion,
       recipientType: data.recipientType || 'partner',
+      recipientRelation: data.recipientRelation || '',
       togetherSince: data.togetherSince ? new Date(data.togetherSince) : null,
       templateId: data.templateId,
       themeId: theme._id,
@@ -121,6 +153,13 @@ export async function POST(request) {
       { status: 201 }
     );
   } catch (error) {
+    if (pageSlotReserved) {
+      try {
+        await releasePageSlot({ userId: user.id });
+      } catch {
+        // Best-effort rollback
+      }
+    }
     console.error('POST /api/pages error:', error?.message || 'Unknown error');
     return NextResponse.json({ error: 'Could not create your page.' }, { status: 500 });
   }

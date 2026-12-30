@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { LANGUAGE_IDS } from '@/lib/constants';
+import { LANGUAGE_IDS, LIMITS } from '@/lib/constants';
 
 const UserSchema = new mongoose.Schema(
   {
@@ -31,6 +31,35 @@ const UserSchema = new mongoose.Schema(
       type: String,
       enum: LANGUAGE_IDS,
       default: 'en',
+    },
+    // Account-level free-tier quotas (admin can raise these).
+    pageLimit: {
+      type: Number,
+      default: LIMITS.DEFAULT_MAX_PAGES_PER_USER,
+      min: 1,
+      max: LIMITS.ABSOLUTE_MAX_PAGES_PER_USER,
+    },
+    totalPhotoLimit: {
+      type: Number,
+      default: LIMITS.DEFAULT_MAX_PHOTOS_PER_USER,
+      min: 1,
+      max: LIMITS.ABSOLUTE_MAX_PHOTOS_PER_USER,
+    },
+    // Atomic counters kept in sync to prevent parallel uploads/creates from exceeding limits.
+    pageCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    photoCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    totalBytes: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
   },
   {

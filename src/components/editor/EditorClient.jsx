@@ -17,9 +17,14 @@ import {
   LANGUAGES,
   LIMITS,
   OCCASIONS,
+  RECIPIENT_RELATIONS,
   RECIPIENT_TYPES,
-  TEMPLATES,
 } from '@/lib/constants';
+import { LIVE_TEMPLATE_IDS } from '@/lib/designs/catalog';
+import {
+  getNextNewYearLocalInput,
+  getYearRewindSuggestions,
+} from '@/lib/designs/yearRewindCopy';
 import { compressImageFile, formatFileSize } from '@/lib/client/compressImage';
 import { getWeakPasscodeWarning } from '@/lib/security/passcodeStrength';
 import {
@@ -34,7 +39,7 @@ import {
 } from '@/lib/client/draftStore';
 import { PhonePreview } from '@/components/editor/PhonePreview';
 import { SmartPhoto } from '@/components/ui/SmartPhoto';
-import { ThemePicker } from '@/components/editor/ThemePicker';
+import { DesignPicker } from '@/components/editor/DesignPicker';
 import { ReasonsEditor } from '@/components/editor/ReasonsEditor';
 
 function generateLocalId() {
@@ -47,11 +52,26 @@ function generateLocalId() {
 export function EditorClient({
   approvedThemes = [],
   isAuthenticated = false,
+  initialDesign = '',
   initialTemplate = '',
+  initialOccasion = '',
   resumedFromLogin = false,
 }) {
   const router = useRouter();
-  const builtTemplates = useMemo(() => TEMPLATES.filter((t) => t.built), []);
+  // Only expose launch-ready designs on NEW pages (hides Story Timeline & Midnight Envelope).
+  const activeDesigns = useMemo(
+    () => approvedThemes.filter((t) => LIVE_TEMPLATE_IDS.includes(t.templateId)),
+    [approvedThemes]
+  );
+
+  // Only show occasions that have at least one matching design.
+  const availableOccasions = useMemo(
+    () =>
+      OCCASIONS.filter((occ) =>
+        activeDesigns.some((design) => (design.occasions || []).includes(occ.id))
+      ),
+    [activeDesigns]
+  );
 
   const [draft, setDraft] = useState(() => ({ ...DEFAULT_DRAFT }));
   const [photos, setPhotos] = useState([]);
@@ -95,16 +115,88 @@ export function EditorClient({
       const savedFields = loadDraftFields();
       const nextDraft = savedFields ? { ...DEFAULT_DRAFT, ...savedFields } : { ...DEFAULT_DRAFT };
 
-      if (!savedFields && initialTemplate && builtTemplates.some((t) => t.id === initialTemplate)) {
-        nextDraft.templateId = initialTemplate;
+      // Honor ?design=<slug> (or ?template=<id>) from /designs even if a local draft exists,
+      // while keeping all of the user's draft text and photos intact.
+      const requestedDesign =
+        !resumedFromLogin && activeDesigns.length > 0
+          ? (initialDesign && activeDesigns.find((d) => d.slug === initialDesign)) ||
+            (initialTemplate && activeDesigns.find((d) => d.templateId === initialTemplate)) ||
+            null
+          : null;
+
+      if (requestedDesign) {
+        nextDraft.templateId = requestedDesign.templateId;
+        nextDraft.themeSlug = requestedDesign.slug;
+
+        if (!(requestedDesign.occasions || []).includes(nextDraft.occasion)) {
+          nextDraft.occasion = requestedDesign.occasions?.[0] || nextDraft.occasion;
+        }
+        if (
+          !(requestedDesign.recipientTypes || ['partner']).includes(
+            nextDraft.recipientType || 'partner'
+          )
+        ) {
+          nextDraft.recipientType = requestedDesign.recipientTypes?.[0] || 'partner';
+        }
+      } else if (
+        activeDesigns.length > 0 &&
+        !activeDesigns.some(
+          (d) => d.templateId === nextDraft.templateId && d.slug === nextDraft.themeSlug
+        )
+      ) {
+        const preferred =
+          (initialDesign && activeDesigns.find((d) => d.slug === initialDesign)) ||
+          (initialTemplate && activeDesigns.find((d) => d.templateId === initialTemplate)) ||
+          activeDesigns[0];
+        nextDraft.templateId = preferred.templateId;
+        nextDraft.themeSlug = preferred.slug;
       }
 
-      const templateThemes = approvedThemes.filter((t) => t.templateId === nextDraft.templateId);
+      // Honor ?occasion=<id> from the seasonal banner when no explicit design overrides it.
       if (
-        templateThemes.length > 0 &&
-        !templateThemes.some((t) => t.slug === nextDraft.themeSlug)
+        !resumedFromLogin &&
+        !requestedDesign &&
+        initialOccasion &&
+        availableOccasions.some((o) => o.id === initialOccasion)
       ) {
-        nextDraft.themeSlug = templateThemes[0].slug;
+        nextDraft.occasion = initialOccasion;
+        const matchingForOccasion = activeDesigns.filter((d) =>
+          (d.occasions || []).includes(initialOccasion)
+        );
+        if (
+          matchingForOccasion.length > 0 &&
+          !matchingForOccasion.some(
+            (d) =>
+              d.slug === nextDraft.themeSlug &&
+              (d.recipientTypes || ['partner']).includes(nextDraft.recipientType || 'partner')
+          )
+        ) {
+          const picked = matchingForOccasion[0];
+          nextDraft.templateId = picked.templateId;
+          nextDraft.themeSlug = picked.slug;
+          nextDraft.recipientType = picked.recipientTypes?.[0] || 'partner';
+        }
+      }
+
+      if (
+        availableOccasions.length > 0 &&
+        !availableOccasions.some((o) => o.id === nextDraft.occasion)
+      ) {
+        nextDraft.occasion = availableOccasions[0].id;
+      }
+
+      const matchingRecipients = RECIPIENT_TYPES.filter((person) =>
+        activeDesigns.some(
+          (d) =>
+            (d.occasions || []).includes(nextDraft.occasion) &&
+            (d.recipientTypes || ['partner']).includes(person.id)
+        )
+      );
+      if (
+        matchingRecipients.length > 0 &&
+        !matchingRecipients.some((r) => r.id === nextDraft.recipientType)
+      ) {
+        nextDraft.recipientType = matchingRecipients[0].id;
       }
 
       const savedPhotos = await loadDraftPhotos();
@@ -131,7 +223,7 @@ export function EditorClient({
     return () => {
       active = false;
     };
-  }, [approvedThemes, builtTemplates, initialTemplate, isAuthenticated, resumedFromLogin]);
+  }, [activeDesigns, availableOccasions, initialDesign, initialOccasion, initialTemplate, isAuthenticated, resumedFromLogin]);
 
   // Persist non-secret draft fields whenever they change after hydration
   useEffect(() => {
@@ -139,18 +231,37 @@ export function EditorClient({
     saveDraftFields(draft);
   }, [draft, hydrated]);
 
-  const availableThemes = useMemo(
-    () => approvedThemes.filter((t) => t.templateId === draft.templateId),
-    [approvedThemes, draft.templateId]
+  // Only show recipient types that have at least one design matching the selected occasion.
+  const availableRecipients = useMemo(
+    () =>
+      RECIPIENT_TYPES.filter((person) =>
+        activeDesigns.some(
+          (d) =>
+            (d.occasions || []).includes(draft.occasion) &&
+            (d.recipientTypes || ['partner']).includes(person.id)
+        )
+      ),
+    [activeDesigns, draft.occasion]
+  );
+
+  // Only show designs that match BOTH the selected occasion and recipient.
+  const matchingDesigns = useMemo(
+    () =>
+      activeDesigns.filter(
+        (d) =>
+          (d.occasions || []).includes(draft.occasion) &&
+          (d.recipientTypes || ['partner']).includes(draft.recipientType || 'partner')
+      ),
+    [activeDesigns, draft.occasion, draft.recipientType]
   );
 
   const selectedTheme = useMemo(
     () =>
-      availableThemes.find((t) => t.slug === draft.themeSlug) ||
-      availableThemes[0] ||
-      approvedThemes[0] ||
+      matchingDesigns.find((t) => t.slug === draft.themeSlug) ||
+      matchingDesigns[0] ||
+      activeDesigns[0] ||
       null,
-    [availableThemes, approvedThemes, draft.themeSlug]
+    [matchingDesigns, activeDesigns, draft.themeSlug]
   );
 
   const passcodeWarning = useMemo(
@@ -166,12 +277,72 @@ export function EditorClient({
     setDraft((prev) => ({ ...prev, [field]: value }));
   }
 
-  function handleTemplateChange(templateId) {
-    const matchingThemes = approvedThemes.filter((t) => t.templateId === templateId);
+  function handleOccasionChange(occasionId) {
+    const validRecipients = RECIPIENT_TYPES.filter((person) =>
+      activeDesigns.some(
+        (d) =>
+          (d.occasions || []).includes(occasionId) &&
+          (d.recipientTypes || ['partner']).includes(person.id)
+      )
+    );
+    const nextRecipient = validRecipients.some((r) => r.id === draft.recipientType)
+      ? draft.recipientType
+      : validRecipients[0]?.id || 'partner';
+    const nextMatching = activeDesigns.filter(
+      (d) =>
+        (d.occasions || []).includes(occasionId) &&
+        (d.recipientTypes || ['partner']).includes(nextRecipient)
+    );
+    const nextDesign =
+      nextMatching.find((d) => d.slug === draft.themeSlug) || nextMatching[0];
+
     setDraft((prev) => ({
       ...prev,
-      templateId,
-      themeSlug: matchingThemes[0]?.slug || prev.themeSlug,
+      occasion: occasionId,
+      recipientType: nextRecipient,
+      templateId: nextDesign?.templateId || prev.templateId,
+      themeSlug: nextDesign?.slug || prev.themeSlug,
+    }));
+  }
+
+  function handleRecipientChange(recipientId) {
+    const nextMatching = activeDesigns.filter(
+      (d) =>
+        (d.occasions || []).includes(draft.occasion) &&
+        (d.recipientTypes || ['partner']).includes(recipientId)
+    );
+    const nextDesign =
+      nextMatching.find((d) => d.slug === draft.themeSlug) || nextMatching[0];
+
+    setDraft((prev) => ({
+      ...prev,
+      recipientType: recipientId,
+      recipientRelation: recipientId === 'family' ? prev.recipientRelation || '' : '',
+      templateId: nextDesign?.templateId || prev.templateId,
+      themeSlug: nextDesign?.slug || prev.themeSlug,
+    }));
+  }
+
+  function handleApplyYearRewindSuggestions() {
+    const suggested = getYearRewindSuggestions(
+      draft.recipientType || 'partner',
+      draft.recipientRelation || ''
+    );
+    setDraft((prev) => ({
+      ...prev,
+      headline: suggested.headline,
+      message: suggested.message,
+      finalRevealText: suggested.finalRevealText,
+      reasons: suggested.reasons,
+    }));
+    setNotice('Suggested wording added — edit any line to make it yours.');
+  }
+
+  function handleSelectDesign(design) {
+    setDraft((prev) => ({
+      ...prev,
+      templateId: design.templateId,
+      themeSlug: design.slug,
     }));
   }
 
@@ -326,6 +497,8 @@ export function EditorClient({
           body: JSON.stringify({
             occasion: draft.occasion,
             recipientType: draft.recipientType || 'partner',
+            recipientRelation:
+              draft.recipientType === 'family' ? draft.recipientRelation || '' : '',
             templateId: draft.templateId,
             themeSlug: selectedTheme.slug,
             language: draft.language,
@@ -473,13 +646,13 @@ export function EditorClient({
             <div>
               <h2 className="font-display text-2xl font-semibold">1. Choose an occasion</h2>
               <div className="mt-3 flex flex-wrap gap-2">
-                {OCCASIONS.map((occasion) => {
+                {availableOccasions.map((occasion) => {
                   const active = draft.occasion === occasion.id;
                   return (
                     <button
                       key={occasion.id}
                       type="button"
-                      onClick={() => updateField('occasion', occasion.id)}
+                      onClick={() => handleOccasionChange(occasion.id)}
                       className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                         active
                           ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
@@ -493,66 +666,100 @@ export function EditorClient({
               </div>
             </div>
 
-            <div className="border-t border-[var(--border)] pt-4">
-              <p className="text-xs font-medium text-[var(--muted)]">Who is it for?</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {RECIPIENT_TYPES.map((person) => {
-                  const active = (draft.recipientType || 'partner') === person.id;
-                  return (
-                    <button
-                      key={person.id}
-                      type="button"
-                      onClick={() => updateField('recipientType', person.id)}
-                      className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                        active
-                          ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
-                          : 'border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-elevated)]'
-                      }`}
-                    >
-                      {person.label}
-                    </button>
-                  );
-                })}
+            {availableRecipients.length > 0 ? (
+              <div className="border-t border-[var(--border)] pt-4">
+                <p className="text-xs font-medium text-[var(--muted)]">Who is it for?</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {availableRecipients.map((person) => {
+                    const active = (draft.recipientType || 'partner') === person.id;
+                    return (
+                      <button
+                        key={person.id}
+                        type="button"
+                        onClick={() => handleRecipientChange(person.id)}
+                        className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                          active
+                            ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                            : 'border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-elevated)]'
+                        }`}
+                      >
+                        {person.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {(draft.recipientType || 'partner') === 'family' &&
+                (draft.occasion === 'new_year' || draft.templateId === 'year_rewind') ? (
+                  <div className="mt-3">
+                    <p className="text-[11px] font-medium text-[var(--muted)]">
+                      Relation (optional — for suggested wording)
+                    </p>
+                    <div className="mt-1.5 flex flex-wrap gap-2">
+                      {RECIPIENT_RELATIONS.map((rel) => {
+                        const active = draft.recipientRelation === rel.id;
+                        return (
+                          <button
+                            key={rel.id}
+                            type="button"
+                            onClick={() =>
+                              updateField('recipientRelation', active ? '' : rel.id)
+                            }
+                            className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
+                              active
+                                ? 'bg-[var(--accent)] text-[var(--accent-contrast)]'
+                                : 'border border-[var(--border)] bg-[var(--bg)] text-[var(--text)] hover:bg-[var(--surface-elevated)]'
+                            }`}
+                          >
+                            {rel.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            </div>
+            ) : null}
           </section>
 
-          {/* Step B: Template & Theme */}
-          <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h2 className="font-display text-2xl font-semibold">2. Pick a template &amp; theme</h2>
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              {builtTemplates.map((template) => {
-                const active = draft.templateId === template.id;
-                return (
-                  <button
-                    key={template.id}
-                    type="button"
-                    onClick={() => handleTemplateChange(template.id)}
-                    className={`rounded-xl border p-4 text-left transition-colors ${
-                      active
-                        ? 'border-[var(--accent)] bg-[var(--accent-soft)]/35'
-                        : 'border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-elevated)]'
-                    }`}
-                  >
-                    <p className="font-display text-xl font-semibold">{template.name}</p>
-                    <p className="mt-1 text-xs text-[var(--muted)]">{template.tagline}</p>
-                  </button>
-                );
-              })}
+          {/* Step B: Unified "Choose a design" picker */}
+          <section className="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="font-display text-2xl font-semibold">2. Choose a design</h2>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  Showing designs made for your occasion and recipient.
+                </p>
+              </div>
+              <Link
+                href="/designs"
+                className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-medium text-[var(--text)] transition-colors hover:bg-[var(--surface-elevated)]"
+              >
+                See designs
+              </Link>
             </div>
 
-            <ThemePicker
-              themes={availableThemes}
+            <DesignPicker
+              designs={matchingDesigns}
               selectedSlug={selectedTheme?.slug}
-              occasion={draft.occasion}
-              recipientType={draft.recipientType || 'partner'}
-              onSelect={(slug) => updateField('themeSlug', slug)}
+              onSelectDesign={handleSelectDesign}
             />
           </section>
 
           {/* Step C: Details */}
           <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h2 className="font-display text-2xl font-semibold">3. Write your story</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-2xl font-semibold">3. Write your story</h2>
+              {draft.templateId === 'year_rewind' ? (
+                <button
+                  type="button"
+                  onClick={handleApplyYearRewindSuggestions}
+                  className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-elevated)]"
+                >
+                  Use suggested wording
+                </button>
+              ) : null}
+            </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-xs font-medium text-[var(--muted)]">
@@ -639,6 +846,15 @@ export function EditorClient({
               <ReasonsEditor
                 reasons={draft.reasons || []}
                 onChange={(nextReasons) => updateField('reasons', nextReasons)}
+              />
+            ) : draft.templateId === 'year_rewind' ? (
+              <ReasonsEditor
+                reasons={draft.reasons || []}
+                onChange={(nextReasons) => updateField('reasons', nextReasons)}
+                title="Thank-you notes"
+                subtitle="Short gratitudes from 2026 · Up to 12 notes"
+                placeholder="e.g. Always checking in on the hardest days."
+                addLabel="Add a thank-you note"
               />
             ) : null}
           </section>
@@ -727,7 +943,7 @@ export function EditorClient({
                         className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)]"
                       />
 
-                      {draft.templateId === 'story_timeline' ? (
+                      {draft.templateId === 'story_timeline' || draft.templateId === 'year_rewind' ? (
                         <input
                           type="text"
                           maxLength={40}
@@ -736,7 +952,11 @@ export function EditorClient({
                           onChange={(e) =>
                             handlePhotoMetaChange(photo.id, 'milestoneDate', e.target.value)
                           }
-                          placeholder="Year or date label (e.g. Oct 2022)"
+                          placeholder={
+                            draft.templateId === 'year_rewind'
+                              ? 'Month or moment (e.g. Aug 2026)'
+                              : 'Year or date label (e.g. Oct 2022)'
+                          }
                           className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)]"
                         />
                       ) : null}
@@ -765,6 +985,23 @@ export function EditorClient({
                 </span>
               </span>
             </label>
+
+            {draft.occasion === 'new_year' || draft.templateId === 'year_rewind' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = getNextNewYearLocalInput();
+                  setDraft((prev) => ({
+                    ...prev,
+                    showCountdown: true,
+                    revealAtLocal: target,
+                  }));
+                }}
+                className="rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-elevated)]"
+              >
+                Set to 12:00 AM, Jan 1 (your local time)
+              </button>
+            ) : null}
 
             {draft.showCountdown ? (
               <label className="block text-xs font-medium text-[var(--muted)]">

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Ban, CheckCircle2, RotateCcw, ShieldAlert } from 'lucide-react';
+import { Ban, CheckCircle2, Loader2, RotateCcw, ShieldAlert } from 'lucide-react';
 import { REPORT_REASONS } from '@/lib/constants';
 
 const REASON_LABELS = new Map(REPORT_REASONS.map((r) => [r.id, r.label]));
@@ -170,6 +170,12 @@ export function AdminReportsManager({ initialReports = [] }) {
                 ) : null}
 
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-3">
+                  {reportBusy || pageBusy ? (
+                    <Loader2
+                      className="h-4 w-4 animate-spin text-[var(--accent)]"
+                      aria-label="Updating report"
+                    />
+                  ) : null}
                   <button
                     type="button"
                     disabled={reportBusy || report.status === 'reviewed'}

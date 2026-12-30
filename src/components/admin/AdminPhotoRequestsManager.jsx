@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Clock, ImagePlus, XCircle } from 'lucide-react';
+import { CheckCircle2, Clock, ImagePlus, Loader2, XCircle } from 'lucide-react';
 import { LIMITS } from '@/lib/constants';
 
 const STATUS_BADGE = {
@@ -159,7 +159,13 @@ export function AdminPhotoRequestsManager({ initialRequests = [] }) {
                       placeholder="Optional note to owner (shown with your decision)"
                       className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2 text-xs text-[var(--text)]"
                     />
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {busy ? (
+                        <Loader2
+                          className="h-4 w-4 animate-spin text-[var(--accent)]"
+                          aria-label="Updating request"
+                        />
+                      ) : null}
                       <button
                         type="button"
                         disabled={busy}

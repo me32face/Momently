@@ -13,6 +13,8 @@ import { PasscodeGate } from '@/components/surprise/PasscodeGate';
 import { ReportButton } from '@/components/surprise/ReportModal';
 import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
+import { PartyPop } from '@/components/templates/PartyPop';
+import { YearRewind } from '@/components/templates/YearRewind';
 
 export const dynamic = 'force-dynamic';
 
@@ -173,6 +175,7 @@ export default async function SurprisePage({ params }) {
   const pageData = {
     occasion: contentPage.occasion,
     recipientType: contentPage.recipientType || 'partner',
+    recipientRelation: contentPage.recipientRelation || '',
     recipientName: contentPage.recipientName,
     senderName: contentPage.senderName || '',
     headline: contentPage.headline || '',
@@ -183,6 +186,33 @@ export default async function SurprisePage({ params }) {
   if (gatePage.templateId === 'blush_love_story') {
     return (
       <BlushLoveStory
+        data={pageData}
+        photos={photos}
+        reasons={Array.isArray(contentPage.reasons) ? contentPage.reasons.filter(Boolean) : []}
+        mode="full"
+        footerAction={<ReportButton slug={gatePage.slug} />}
+      />
+    );
+  }
+
+  if (gatePage.templateId === 'party_pop') {
+    return (
+      <PartyPop
+        recipientName={pageData.recipientName}
+        senderName={pageData.senderName || ''}
+        headline={pageData.headline}
+        message={pageData.message}
+        finalRevealText={pageData.finalRevealText}
+        photos={photos}
+        mode="full"
+        footerAction={<ReportButton slug={gatePage.slug} />}
+      />
+    );
+  }
+
+  if (gatePage.templateId === 'year_rewind') {
+    return (
+      <YearRewind
         data={pageData}
         photos={photos}
         reasons={Array.isArray(contentPage.reasons) ? contentPage.reasons.filter(Boolean) : []}

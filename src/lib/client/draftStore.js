@@ -6,8 +6,9 @@ const PHOTO_STORE = 'photos';
 export const DEFAULT_DRAFT = {
   occasion: 'birthday',
   recipientType: 'partner',
-  templateId: 'midnight_envelope',
-  themeSlug: 'rose-romance',
+  recipientRelation: '',
+  templateId: 'blush_love_story',
+  themeSlug: 'blush-love-story',
   language: 'en',
   recipientName: '',
   senderName: '',
@@ -29,6 +30,7 @@ export function saveDraftFields(fields) {
     const safeDraft = {
       occasion: fields.occasion || DEFAULT_DRAFT.occasion,
       recipientType: fields.recipientType || DEFAULT_DRAFT.recipientType,
+      recipientRelation: fields.recipientRelation || '',
       templateId: fields.templateId || DEFAULT_DRAFT.templateId,
       themeSlug: fields.themeSlug || DEFAULT_DRAFT.themeSlug,
       language: fields.language || DEFAULT_DRAFT.language,

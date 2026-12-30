@@ -2,17 +2,23 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Eye, ImageIcon, Lock, Pencil, Plus, Share2, Sparkles, Trash2 } from 'lucide-react';
+import { Eye, ImageIcon, Loader2, Lock, Pencil, Plus, Share2, Sparkles, Trash2 } from 'lucide-react';
 import { OCCASIONS, TEMPLATES } from '@/lib/constants';
 
 const OCCASION_LABELS = new Map(OCCASIONS.map((o) => [o.id, o.label]));
 const TEMPLATE_LABELS = new Map(TEMPLATES.map((t) => [t.id, t.name]));
 
-export function DashboardPagesList({ initialPages = [], createdSlug = '' }) {
+export function DashboardPagesList({ initialPages = [], createdSlug = '', quota = null }) {
   const [pages, setPages] = useState(initialPages);
   const [deletingId, setDeletingId] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
   const [error, setError] = useState('');
+
+  const pageLimit = quota?.pageLimit ?? 3;
+  const totalPhotoLimit = quota?.totalPhotoLimit ?? 60;
+  const totalPhotosUsed = pages.reduce((sum, p) => sum + (p.photoCount || 0), 0);
+  const atPageLimit = pages.length >= pageLimit;
+  const atPhotoLimit = totalPhotosUsed >= totalPhotoLimit;
 
   async function handleDelete(pageId) {
     setDeletingId(pageId);
@@ -78,16 +84,49 @@ export function DashboardPagesList({ initialPages = [], createdSlug = '' }) {
         </div>
       ) : null}
 
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-semibold">Your pages ({pages.length})</h2>
-        <Link
-          href="/create"
-          className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-contrast)] transition-opacity hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" />
-          New page
-        </Link>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-semibold">
+            Your pages ({pages.length} / {pageLimit})
+          </h2>
+          <p className="text-xs text-[var(--muted)]">
+            Total photos used: {totalPhotosUsed} / {totalPhotoLimit}
+          </p>
+        </div>
+        {atPageLimit ? (
+          <span className="rounded-full border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-medium text-amber-900">
+            Page limit reached ({pageLimit}/{pageLimit})
+          </span>
+        ) : (
+          <Link
+            href="/create"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-medium text-[var(--accent-contrast)] transition-opacity hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New page
+          </Link>
+        )}
       </div>
+
+      {atPageLimit ? (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900"
+        >
+          You’ve reached your limit of <strong>{pageLimit} pages</strong>. Delete an older page if
+          you’d like to make a new one.
+        </div>
+      ) : null}
+
+      {atPhotoLimit ? (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-900"
+        >
+          You’ve reached your account limit of <strong>{totalPhotoLimit} photos</strong> across
+          your pages. Remove a photo before uploading new ones.
+        </div>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         {pages.map((page) => {
@@ -169,9 +208,16 @@ export function DashboardPagesList({ initialPages = [], createdSlug = '' }) {
                       type="button"
                       disabled={isBusy}
                       onClick={() => handleDelete(page.id)}
-                      className="rounded-full bg-rose-700 px-3 py-1 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-rose-700 px-3 py-1 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
                     >
-                      {isBusy ? 'Deleting…' : 'Confirm delete'}
+                      {isBusy ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          Deleting…
+                        </>
+                      ) : (
+                        'Confirm delete'
+                      )}
                     </button>
                     <button
                       type="button"

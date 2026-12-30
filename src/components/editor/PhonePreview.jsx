@@ -5,6 +5,8 @@ import { getThemeStyle } from '@/lib/themes/applyTheme';
 import { OCCASIONS } from '@/lib/constants';
 import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
+import { PartyPop } from '@/components/templates/PartyPop';
+import { YearRewind } from '@/components/templates/YearRewind';
 import { SmartPhoto } from '@/components/ui/SmartPhoto';
 
 const OCCASION_LABELS = new Map(OCCASIONS.map((o) => [o.id, o.label]));
@@ -17,6 +19,8 @@ const OCCASION_LABELS = new Map(OCCASIONS.map((o) => [o.id, o.label]));
 export function PhonePreview({ draft, theme, photos = [] }) {
   const isMidnight = draft.templateId === 'midnight_envelope';
   const isBlush = draft.templateId === 'blush_love_story';
+  const isPartyPop = draft.templateId === 'party_pop';
+  const isYearRewind = draft.templateId === 'year_rewind';
   const themeVars = theme ? getThemeStyle(theme) : {};
   const occasionLabel = OCCASION_LABELS.get(draft.occasion) || 'Celebration';
   const recipient = draft.recipientName?.trim() || 'Someone special';
@@ -38,6 +42,26 @@ export function PhonePreview({ draft, theme, photos = [] }) {
           <MidnightEnvelope data={draft} theme={theme} photos={photos} mode="embedded" />
         ) : isBlush ? (
           <BlushLoveStory
+            data={draft}
+            photos={photos}
+            reasons={(draft.reasons || []).filter((r) => r && r.trim())}
+            mode="embedded"
+          />
+        ) : isPartyPop ? (
+          <PartyPop
+            recipientName={recipient}
+            senderName={sender || ''}
+            headline={headline}
+            message={message}
+            finalRevealText={
+              draft.finalRevealText?.trim() ||
+              'May your cake stay tall and your Wi-Fi stay fast.'
+            }
+            photos={photos}
+            mode="embedded"
+          />
+        ) : isYearRewind ? (
+          <YearRewind
             data={draft}
             photos={photos}
             reasons={(draft.reasons || []).filter((r) => r && r.trim())}
@@ -157,7 +181,14 @@ export function PhonePreview({ draft, theme, photos = [] }) {
                     </figure>
                   ))}
                 </div>
-              ) : (
+              ) : isYearRewind ? (
+          <YearRewind
+            data={draft}
+            photos={photos}
+            reasons={(draft.reasons || []).filter((r) => r && r.trim())}
+            mode="embedded"
+          />
+        ) : (
                 <div
                   className="rounded-xl border border-dashed px-4 py-6 text-center text-xs"
                   style={{

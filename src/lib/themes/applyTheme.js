@@ -3,6 +3,8 @@ const FONT_CSS_VARS = {
   playfair: 'var(--font-playfair), Georgia, serif',
   jakarta: 'var(--font-jakarta), system-ui, sans-serif',
   caveat: 'var(--font-caveat), cursive',
+  fredoka: 'var(--font-fredoka), sans-serif',
+  nunito: 'var(--font-nunito), sans-serif',
 };
 
 /**

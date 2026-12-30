@@ -5,7 +5,7 @@ const hexColorSchema = z
   .string()
   .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Expected a valid hex color.');
 
-export const FONT_KEYS = ['cormorant', 'playfair', 'jakarta', 'caveat'];
+export const FONT_KEYS = ['cormorant', 'playfair', 'jakarta', 'caveat', 'fredoka', 'nunito'];
 
 export const OPENING_KEYS = [
   'wax-envelope',
@@ -13,6 +13,7 @@ export const OPENING_KEYS = [
   'scrapbook-cover',
   'gift-ribbon-pop',
   'golden-book',
+  'starry-night',
 ];
 export const BACKGROUND_EFFECT_KEYS = [
   'candle-glow',
@@ -20,6 +21,7 @@ export const BACKGROUND_EFFECT_KEYS = [
   'floating-hearts-petals',
   'confetti-drift',
   'gold-dust',
+  'spark-drift',
   'none',
 ];
 export const PHOTO_TRANSITION_KEYS = [
@@ -28,6 +30,7 @@ export const PHOTO_TRANSITION_KEYS = [
   'polaroid-fall',
   'spring-snap',
   'timeline-reveal',
+  'film-strip',
 ];
 export const FINALE_KEYS = [
   'candle-note',
@@ -35,6 +38,7 @@ export const FINALE_KEYS = [
   'heart-collage',
   'confetti-burst',
   'golden-toast',
+  'fireworks-2027',
 ];
 
 export const themeExperienceSchema = z.object({
@@ -89,12 +93,20 @@ export const themeSchema = z.object({
     grainOpacity: z.number().min(0).max(0.25).default(0.05),
   }),
   motion: z.object({
-    preset: z.enum(['candle-calm', 'editorial-drift', 'paper-soft']),
+    preset: z.enum(['candle-calm', 'editorial-drift', 'paper-soft', 'bouncy-pop', 'midnight-spark']),
     durationScale: z.number().min(0.6).max(1.5).default(1),
   }),
   decorations: z.object({
     motifSet: z
-      .enum(['candle-wax', 'rose-botanical', 'scrapbook-doodles', 'timeline-botanical', 'none'])
+      .enum([
+        'candle-wax',
+        'rose-botanical',
+        'scrapbook-doodles',
+        'timeline-botanical',
+        'party-stickers',
+        'new-year-lamps',
+        'none',
+      ])
       .default('none'),
     envelopeSealColor: hexColorSchema.optional(),
     glowColor: hexColorSchema.optional(),

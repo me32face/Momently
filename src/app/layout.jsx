@@ -1,6 +1,8 @@
 import {
   Caveat,
   Cormorant_Garamond,
+  Fredoka,
+  Nunito,
   Playfair_Display,
   Plus_Jakarta_Sans,
 } from 'next/font/google';
@@ -35,6 +37,20 @@ const caveat = Caveat({
   display: 'swap',
 });
 
+const fredoka = Fredoka({
+  subsets: ['latin'],
+  weight: ['700'],
+  variable: '--font-fredoka',
+  display: 'swap',
+});
+
+const nunito = Nunito({
+  subsets: ['latin'],
+  weight: ['400', '600', '700', '800'],
+  variable: '--font-nunito',
+  display: 'swap',
+});
+
 function getMetadataBase() {
   const configured = (process.env.NEXT_PUBLIC_SITE_URL || '').trim();
   if (configured) {
@@ -66,7 +82,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${playfair.variable} ${jakarta.variable} ${caveat.variable}`}
+      className={`${cormorant.variable} ${playfair.variable} ${jakarta.variable} ${caveat.variable} ${fredoka.variable} ${nunito.variable}`}
     >
       <body className="min-h-dvh antialiased">
         <MotionProvider>{children}</MotionProvider>

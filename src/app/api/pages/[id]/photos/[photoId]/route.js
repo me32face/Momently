@@ -5,6 +5,7 @@ import { requireApiUser } from '@/lib/auth/guards';
 import { connectDB } from '@/lib/db';
 import { deletePrivatePhotos, fetchPrivatePhotoResponse } from '@/lib/cloudinary';
 import { LIMITS } from '@/lib/constants';
+import { syncPagePhotoCount, syncUserStorageCounters } from '@/lib/storage/syncCounters';
 import { Page } from '@/models/Page';
 import { Photo } from '@/models/Photo';
 
@@ -187,6 +188,10 @@ export async function DELETE(_request, { params }) {
 
     await deletePrivatePhotos([photo.cloudinaryPublicId]);
     await Photo.deleteOne({ _id: photo._id });
+    await Promise.all([
+      syncPagePhotoCount(photo.pageId),
+      syncUserStorageCounters(user.id),
+    ]);
 
     return NextResponse.json({ ok: true });
   } catch (error) {

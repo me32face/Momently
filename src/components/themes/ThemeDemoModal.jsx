@@ -4,6 +4,9 @@ import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
+import { PartyPop } from '@/components/templates/PartyPop';
+import { YearRewindDemoClient } from '@/components/demo/YearRewindDemoClient';
+import { partyPopDemoData } from '@/components/demo/partyPopDemoData';
 import { getThemeDemoPayload } from '@/components/themes/effects/demoData';
 
 const DEMO_REASONS = [
@@ -17,7 +20,7 @@ const DEMO_REASONS = [
  * Full-screen replayable demo modal letting creators test a theme with sample
  * birthday content before selecting it.
  */
-export function ThemeDemoModal({ theme, onClose, onSelect }) {
+export function ThemeDemoModal({ theme, onClose, onSelect, selectLabel = 'Use theme' }) {
   useEffect(() => {
     function onKeyDown(event) {
       if (event.key === 'Escape') onClose();
@@ -53,7 +56,7 @@ export function ThemeDemoModal({ theme, onClose, onSelect }) {
               }}
               className="rounded-full bg-[#e898a8] px-3.5 py-1.5 text-xs font-semibold text-[#1c0d12] hover:opacity-90"
             >
-              Use theme
+              {selectLabel}
             </button>
           ) : null}
           <button
@@ -75,6 +78,10 @@ export function ThemeDemoModal({ theme, onClose, onSelect }) {
             reasons={DEMO_REASONS}
             mode="full"
           />
+        ) : theme.templateId === 'party_pop' ? (
+          <PartyPop {...partyPopDemoData} mode="full" />
+        ) : theme.templateId === 'year_rewind' ? (
+          <YearRewindDemoClient showUseLink={false} />
         ) : (
           <MidnightEnvelope
             data={sample.data}

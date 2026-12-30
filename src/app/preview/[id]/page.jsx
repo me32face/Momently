@@ -9,6 +9,8 @@ import { Photo } from '@/models/Photo';
 import { Theme } from '@/models/Theme';
 import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
+import { PartyPop } from '@/components/templates/PartyPop';
+import { YearRewind } from '@/components/templates/YearRewind';
 
 export const metadata = {
   title: 'Owner preview — Momently',
@@ -65,6 +67,7 @@ export default async function OwnerPreviewPage({ params }) {
   const pageData = {
     occasion: page.occasion,
     recipientType: page.recipientType || 'partner',
+    recipientRelation: page.recipientRelation || '',
     recipientName: page.recipientName,
     senderName: page.senderName || '',
     headline: page.headline || '',
@@ -99,6 +102,23 @@ export default async function OwnerPreviewPage({ params }) {
 
       {page.templateId === 'blush_love_story' ? (
         <BlushLoveStory
+          data={pageData}
+          photos={photos}
+          reasons={Array.isArray(page.reasons) ? page.reasons.filter(Boolean) : []}
+          mode="full"
+        />
+      ) : page.templateId === 'party_pop' ? (
+        <PartyPop
+          recipientName={pageData.recipientName}
+          senderName={pageData.senderName || ''}
+          headline={pageData.headline}
+          message={pageData.message}
+          finalRevealText={pageData.finalRevealText}
+          photos={photos}
+          mode="full"
+        />
+      ) : page.templateId === 'year_rewind' ? (
+        <YearRewind
           data={pageData}
           photos={photos}
           reasons={Array.isArray(page.reasons) ? page.reasons.filter(Boolean) : []}

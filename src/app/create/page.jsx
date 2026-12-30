@@ -43,7 +43,9 @@ export default async function CreatePage({ searchParams }) {
     <EditorClient
       approvedThemes={approvedThemes}
       isAuthenticated={Boolean(user)}
+      initialDesign={typeof params?.design === 'string' ? params.design : ''}
       initialTemplate={typeof params?.template === 'string' ? params.template : ''}
+      initialOccasion={typeof params?.occasion === 'string' ? params.occasion : ''}
       resumedFromLogin={params?.resume === '1'}
     />
   );

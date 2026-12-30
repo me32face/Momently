@@ -3,6 +3,7 @@ import {
   LANGUAGE_IDS,
   LIMITS,
   OCCASION_IDS,
+  RECIPIENT_RELATION_IDS,
   RECIPIENT_TYPE_IDS,
   TEMPLATE_IDS,
 } from '@/lib/constants';
@@ -32,6 +33,11 @@ const PageSchema = new mongoose.Schema(
       type: String,
       enum: RECIPIENT_TYPE_IDS,
       default: 'partner',
+    },
+    recipientRelation: {
+      type: String,
+      enum: ['', ...RECIPIENT_RELATION_IDS],
+      default: '',
     },
     // Optional start date for anniversary/timeline themes (e.g. Golden Years).
     togetherSince: {
@@ -139,6 +145,12 @@ const PageSchema = new mongoose.Schema(
       default: LIMITS.MAX_PHOTOS_PER_PAGE,
       min: LIMITS.MAX_PHOTOS_PER_PAGE,
       max: LIMITS.ABSOLUTE_MAX_PHOTOS_PER_PAGE,
+    },
+    // Atomic reservation counter so parallel uploads can never exceed photoLimit.
+    photoCount: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     // Admin moderation controls
     isDisabled: {

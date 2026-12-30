@@ -5,6 +5,7 @@ import { connectDB } from '@/lib/db';
 import { deletePrivatePhotos } from '@/lib/cloudinary';
 import { hashPasscode } from '@/lib/security/passcode';
 import { serializeOwnerPage, updatePageSchema } from '@/lib/validation/page';
+import { syncUserStorageCounters } from '@/lib/storage/syncCounters';
 import { Page } from '@/models/Page';
 import { Photo } from '@/models/Photo';
 import { Chapter } from '@/models/Chapter';
@@ -111,6 +112,7 @@ export async function PATCH(request, { params }) {
     for (const key of [
       'occasion',
       'recipientType',
+      'recipientRelation',
       'language',
       'recipientName',
       'senderName',
@@ -208,6 +210,8 @@ export async function DELETE(_request, { params }) {
       PhotoLimitRequest.deleteMany({ pageId: page._id }),
       Page.deleteOne({ _id: page._id }),
     ]);
+
+    await syncUserStorageCounters(user.id);
 
     return NextResponse.json({ ok: true, deletedPhotos: publicIds.length });
   } catch (error) {

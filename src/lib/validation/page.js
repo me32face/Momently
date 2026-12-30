@@ -4,6 +4,7 @@ import {
   LANGUAGE_IDS,
   LIMITS,
   OCCASION_IDS,
+  RECIPIENT_RELATION_IDS,
   RECIPIENT_TYPE_IDS,
 } from '@/lib/constants';
 
@@ -11,6 +12,7 @@ export const createPageSchema = z
   .object({
     occasion: z.enum(OCCASION_IDS),
     recipientType: z.enum(RECIPIENT_TYPE_IDS).default('partner'),
+    recipientRelation: z.enum(['', ...RECIPIENT_RELATION_IDS]).default(''),
     togetherSince: z.string().nullable().optional(),
     templateId: z.enum(BUILT_TEMPLATE_IDS),
     themeSlug: z.string().trim().min(2).max(64),
@@ -51,6 +53,7 @@ export const createPageSchema = z
 export const updatePageSchema = z.object({
   occasion: z.enum(OCCASION_IDS).optional(),
   recipientType: z.enum(RECIPIENT_TYPE_IDS).optional(),
+  recipientRelation: z.enum(['', ...RECIPIENT_RELATION_IDS]).optional(),
   togetherSince: z.string().nullable().optional(),
   templateId: z.enum(BUILT_TEMPLATE_IDS).optional(),
   themeSlug: z.string().trim().min(2).max(64).optional(),
@@ -79,6 +82,7 @@ export function serializeOwnerPage(page, photoCount = 0) {
     slug: page.slug,
     occasion: page.occasion,
     recipientType: page.recipientType || 'partner',
+    recipientRelation: page.recipientRelation || '',
     togetherSince: page.togetherSince ? new Date(page.togetherSince).toISOString() : null,
     templateId: page.templateId,
     themeSlug: page.themeSlug,

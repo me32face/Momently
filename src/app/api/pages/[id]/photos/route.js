@@ -6,8 +6,15 @@ import { connectDB } from '@/lib/db';
 import { deletePrivatePhotos, uploadPrivatePhotoBuffer } from '@/lib/cloudinary';
 import { validateImageUpload } from '@/lib/security/uploadCheck';
 import { LIMITS } from '@/lib/constants';
+import {
+  getEffectivePerPagePhotoLimit,
+  getEffectiveUserPhotoLimit,
+  releasePhotoSlot,
+  reservePhotoSlot,
+} from '@/lib/storage/syncCounters';
 import { Page } from '@/models/Page';
 import { Photo } from '@/models/Photo';
+import { User } from '@/models/User';
 
 export const runtime = 'nodejs';
 
@@ -132,25 +139,39 @@ export async function POST(request, { params }) {
   const rawOrder = Number(formData.get('order'));
 
   let uploadedPublicId = null;
+  let slotReserved = false;
+  let reservedPageId = null;
 
   try {
     await connectDB();
     const { page, errorResponse } = await loadOwnedPage(id, user.id);
     if (errorResponse) return errorResponse;
+    reservedPageId = page._id;
 
-    const approvedLimit = Math.min(
-      LIMITS.ABSOLUTE_MAX_PHOTOS_PER_PAGE,
-      Math.max(LIMITS.MAX_PHOTOS_PER_PAGE, Number(page.photoLimit) || LIMITS.MAX_PHOTOS_PER_PAGE)
-    );
-    const existingCount = await Photo.countDocuments({ pageId: page._id });
-    if (existingCount >= approvedLimit) {
-      return NextResponse.json(
-        { error: `This page allows up to ${approvedLimit} photos right now.` },
-        { status: 400 }
-      );
+    const dbUser = await User.findById(user.id)
+      .select('totalPhotoLimit photoCount')
+      .lean();
+
+    const approvedPageLimit = getEffectivePerPagePhotoLimit(page);
+    const approvedUserLimit = getEffectiveUserPhotoLimit(dbUser);
+
+    // Atomic slot reservation across BOTH page & account limits.
+    const reservation = await reservePhotoSlot({
+      pageId: page._id,
+      userId: user.id,
+      pagePhotoLimit: approvedPageLimit,
+      userPhotoLimit: approvedUserLimit,
+    });
+
+    if (!reservation.ok) {
+      return NextResponse.json({ error: reservation.error }, { status: 403 });
     }
+    slotReserved = true;
 
-    const order = Number.isInteger(rawOrder) && rawOrder >= 0 ? rawOrder : existingCount;
+    const order =
+      Number.isInteger(rawOrder) && rawOrder >= 0
+        ? rawOrder
+        : await Photo.countDocuments({ pageId: page._id });
 
     const uploaded = await uploadPrivatePhotoBuffer(buffer, {
       folder: `momently/pages/${page._id.toString()}`,
@@ -177,11 +198,20 @@ export async function POST(request, { params }) {
       order,
     });
 
+    await User.updateOne({ _id: user.id }, { $inc: { totalBytes: finalBytes } });
+
     return NextResponse.json(
       { photo: serializePhoto(created, page._id.toString(), Number(page.accessVersion) || 1) },
       { status: 201 }
     );
   } catch (error) {
+    if (slotReserved && reservedPageId) {
+      try {
+        await releasePhotoSlot({ pageId: reservedPageId, userId: user.id });
+      } catch {
+        // Best-effort rollback
+      }
+    }
     // Clean up orphaned Cloudinary asset if DB write failed after upload
     if (uploadedPublicId) {
       try {
