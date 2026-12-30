@@ -5,6 +5,7 @@ import { User } from '@/models/User';
 import { isAdminEmail } from '@/lib/auth/email';
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
+  trustHost: true,
   providers: [
     Google({
       clientId: process.env.AUTH_GOOGLE_ID,

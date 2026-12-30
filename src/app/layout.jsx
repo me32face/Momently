@@ -35,7 +35,22 @@ const caveat = Caveat({
   display: 'swap',
 });
 
+function getMetadataBase() {
+  const configured = (process.env.NEXT_PUBLIC_SITE_URL || '').trim();
+  if (configured) {
+    return new URL(configured);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return new URL(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
+  }
+  if (process.env.VERCEL_URL) {
+    return new URL(`https://${process.env.VERCEL_URL}`);
+  }
+  return new URL('http://localhost:3000');
+}
+
 export const metadata = {
+  metadataBase: getMetadataBase(),
   title: 'Momently — Private surprise memory pages',
   description:
     'Create intimate, passcode-protected memory pages for birthdays, anniversaries, weddings, proposals, and celebrations. Share with one private link.',
