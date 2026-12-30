@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Palette, ShieldAlert } from 'lucide-react';
+import { ImagePlus, Palette, ShieldAlert } from 'lucide-react';
 import { requirePageUser } from '@/lib/auth/guards';
 import { connectDB } from '@/lib/db';
 import { serializeOwnerPage } from '@/lib/validation/page';
@@ -67,16 +67,28 @@ export default async function DashboardPage({ searchParams }) {
         </div>
 
         {user.isAdmin ? (
-          <section className="mt-8 grid gap-4 sm:grid-cols-2" aria-label="Admin shortcuts">
+          <section className="mt-8 grid gap-4 sm:grid-cols-3" aria-label="Admin shortcuts">
             <Link
               href="/admin/themes"
               className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--surface-elevated)]"
             >
               <Palette className="mt-0.5 h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
               <div>
-                <h2 className="font-semibold">Admin: Review Themes</h2>
+                <h2 className="font-semibold">Admin: Themes</h2>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-                  Preview draft, approved, and rejected themes and control what creators can use.
+                  Preview and approve themes.
+                </p>
+              </div>
+            </Link>
+            <Link
+              href="/admin/requests"
+              className="flex items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:bg-[var(--surface-elevated)]"
+            >
+              <ImagePlus className="mt-0.5 h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+              <div>
+                <h2 className="font-semibold">Admin: Photo Requests</h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                  Approve or reject extra photo limits.
                 </p>
               </div>
             </Link>
@@ -88,7 +100,7 @@ export default async function DashboardPage({ searchParams }) {
               <div>
                 <h2 className="font-semibold">Admin: Safety Reports</h2>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
-                  Review reports submitted from surprise pages and disable reported pages if needed.
+                  Review reports &amp; disable pages.
                 </p>
               </div>
             </Link>

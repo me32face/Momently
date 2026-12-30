@@ -133,6 +133,13 @@ const PageSchema = new mongoose.Schema(
       default: 1,
       min: 1,
     },
+    // Approved photo cap for this page (default 10, absolute max 30).
+    photoLimit: {
+      type: Number,
+      default: LIMITS.MAX_PHOTOS_PER_PAGE,
+      min: LIMITS.MAX_PHOTOS_PER_PAGE,
+      max: LIMITS.ABSOLUTE_MAX_PHOTOS_PER_PAGE,
+    },
     // Admin moderation controls
     isDisabled: {
       type: Boolean,

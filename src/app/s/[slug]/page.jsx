@@ -165,6 +165,7 @@ export default async function SurprisePage({ params }) {
     height: photo.height,
     caption: photo.caption || '',
     milestoneDate: photo.milestoneDate || '',
+    selectedForHeart: Boolean(photo.selectedForHeart),
     // Versioned URL changes immediately whenever passcode changes or page is disabled.
     previewUrl: `/api/surprise/${encodeURIComponent(gatePage.slug)}/photos/${photo._id.toString()}?v=${accessVersion}`,
   }));

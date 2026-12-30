@@ -6,6 +6,7 @@ import { ensureSeedThemes } from '@/lib/themes/seedDb';
 import { serializeOwnerPage } from '@/lib/validation/page';
 import { Page } from '@/models/Page';
 import { Photo } from '@/models/Photo';
+import { PhotoLimitRequest } from '@/models/PhotoLimitRequest';
 import { Theme } from '@/models/Theme';
 import { EditPageClient } from '@/components/editor/EditPageClient';
 
@@ -30,7 +31,7 @@ export default async function EditPage({ params }) {
     notFound();
   }
 
-  const [photoDocs, themeDocs] = await Promise.all([
+  const [photoDocs, themeDocs, latestLimitDoc] = await Promise.all([
     Photo.find({ pageId: page._id }).sort({ order: 1, createdAt: 1 }).lean(),
     Theme.find({ status: 'approved' })
       .select(
@@ -38,6 +39,7 @@ export default async function EditPage({ params }) {
       )
       .sort({ name: 1 })
       .lean(),
+    PhotoLimitRequest.findOne({ pageId: page._id }).sort({ createdAt: -1 }).lean(),
   ]);
 
   const accessVersion = Number(page.accessVersion) || 1;
@@ -50,6 +52,7 @@ export default async function EditPage({ params }) {
     caption: photo.caption || '',
     milestoneDate: photo.milestoneDate || '',
     order: photo.order,
+    selectedForHeart: Boolean(photo.selectedForHeart),
     previewUrl: `/api/pages/${page._id.toString()}/photos/${photo._id.toString()}?v=${accessVersion}`,
   }));
 
@@ -69,11 +72,26 @@ export default async function EditPage({ params }) {
     experience: doc.experience || null,
   }));
 
+  const latestLimitRequest = latestLimitDoc
+    ? {
+        id: latestLimitDoc._id.toString(),
+        currentLimit: latestLimitDoc.currentLimit,
+        requestedLimit: latestLimitDoc.requestedLimit,
+        reason: latestLimitDoc.reason,
+        status: latestLimitDoc.status,
+        adminNote: latestLimitDoc.adminNote || '',
+        reviewedAt: latestLimitDoc.reviewedAt
+          ? new Date(latestLimitDoc.reviewedAt).toISOString()
+          : null,
+      }
+    : null;
+
   return (
     <EditPageClient
       initialPage={serializeOwnerPage(page, initialPhotos.length)}
       initialPhotos={initialPhotos}
       approvedThemes={approvedThemes}
+      initialLimitRequest={latestLimitRequest}
     />
   );
 }

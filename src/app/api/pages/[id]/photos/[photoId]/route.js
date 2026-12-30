@@ -12,6 +12,7 @@ const updatePhotoMetaSchema = z.object({
   caption: z.string().trim().max(LIMITS.MAX_CAPTION_LENGTH).optional(),
   milestoneDate: z.string().trim().max(40).optional(),
   order: z.number().int().min(0).max(50).optional(),
+  selectedForHeart: z.boolean().optional(),
 });
 
 export const runtime = 'nodejs';
@@ -131,6 +132,24 @@ export async function PATCH(request, { params }) {
     if (parsed.data.milestoneDate !== undefined) updates.milestoneDate = parsed.data.milestoneDate;
     if (parsed.data.order !== undefined) updates.order = parsed.data.order;
 
+    if (parsed.data.selectedForHeart !== undefined) {
+      if (parsed.data.selectedForHeart && !photo.selectedForHeart) {
+        const selectedCount = await Photo.countDocuments({
+          pageId: photo.pageId,
+          selectedForHeart: true,
+        });
+        if (selectedCount >= LIMITS.HEART_COLLAGE_MAX_PHOTOS) {
+          return NextResponse.json(
+            {
+              error: `You can choose up to ${LIMITS.HEART_COLLAGE_MAX_PHOTOS} photos for the heart collage.`,
+            },
+            { status: 400 }
+          );
+        }
+      }
+      updates.selectedForHeart = parsed.data.selectedForHeart;
+    }
+
     const updated = await Photo.findByIdAndUpdate(
       photo._id,
       { $set: updates },
@@ -143,6 +162,7 @@ export async function PATCH(request, { params }) {
         caption: updated.caption || '',
         milestoneDate: updated.milestoneDate || '',
         order: updated.order,
+        selectedForHeart: Boolean(updated.selectedForHeart),
       },
     });
   } catch (error) {

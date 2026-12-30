@@ -11,6 +11,7 @@ import { Chapter } from '@/models/Chapter';
 import { Wish } from '@/models/Wish';
 import { PasscodeAttempt } from '@/models/PasscodeAttempt';
 import { Report } from '@/models/Report';
+import { PhotoLimitRequest } from '@/models/PhotoLimitRequest';
 import { Theme } from '@/models/Theme';
 
 async function loadOwnedPage(id, userId) {
@@ -66,6 +67,7 @@ export async function GET(_request, { params }) {
         caption: photo.caption || '',
         milestoneDate: photo.milestoneDate || '',
         order: photo.order,
+        selectedForHeart: Boolean(photo.selectedForHeart),
         // Never expose Cloudinary URLs or public IDs; stream via protected route.
         previewUrl: `/api/pages/${page._id.toString()}/photos/${photo._id.toString()}?v=${accessVersion}`,
       })),
@@ -203,6 +205,7 @@ export async function DELETE(_request, { params }) {
       Wish.deleteMany({ pageId: page._id }),
       PasscodeAttempt.deleteMany({ pageId: page._id }),
       Report.deleteMany({ pageId: page._id }),
+      PhotoLimitRequest.deleteMany({ pageId: page._id }),
       Page.deleteOne({ _id: page._id }),
     ]);
 

@@ -97,6 +97,8 @@ export const LANGUAGE_IDS = LANGUAGES.map((item) => item.id);
 
 export const LIMITS = {
   MAX_PHOTOS_PER_PAGE: 10,
+  ABSOLUTE_MAX_PHOTOS_PER_PAGE: 30,
+  HEART_COLLAGE_MAX_PHOTOS: 10,
   MAX_PHOTO_BYTES: 2 * 1024 * 1024, // 2 MB compressed ceiling
   MIN_PASSCODE_LENGTH: 6,
   MAX_PASSCODE_LENGTH: 64,

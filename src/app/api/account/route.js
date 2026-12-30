@@ -9,6 +9,7 @@ import { Chapter } from '@/models/Chapter';
 import { Wish } from '@/models/Wish';
 import { PasscodeAttempt } from '@/models/PasscodeAttempt';
 import { Report } from '@/models/Report';
+import { PhotoLimitRequest } from '@/models/PhotoLimitRequest';
 import { User } from '@/models/User';
 
 export const runtime = 'nodejs';
@@ -59,6 +60,7 @@ export async function DELETE(request) {
         Wish.deleteMany({ pageId: { $in: pageIds } }),
         PasscodeAttempt.deleteMany({ pageId: { $in: pageIds } }),
         Report.deleteMany({ pageId: { $in: pageIds } }),
+        PhotoLimitRequest.deleteMany({ pageId: { $in: pageIds } }),
         Page.deleteMany({ ownerId: user.id }),
       ]);
     }

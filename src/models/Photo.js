@@ -65,6 +65,11 @@ const PhotoSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // Used by Blush Love Story when a page has more than 10 photos.
+    selectedForHeart: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,

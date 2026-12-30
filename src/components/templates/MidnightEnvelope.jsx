@@ -679,47 +679,69 @@ export function MidnightEnvelope({
               transition={transition}
               className="flex h-full min-h-0 w-full flex-col gap-2.5"
             >
-              <div className="flex shrink-0 gap-1" aria-hidden="true">
-                {safePhotos.map((p, idx) => {
-                  const isPast = idx < clampedPhotoIndex;
-                  const isActive = idx === clampedPhotoIndex;
-                  return (
+              {/* Slim progress bar: continuous fill + counter when > 8 photos so nothing crowds at 360px */}
+              {safePhotos.length > 8 ? (
+                <div className="shrink-0 space-y-1.5">
+                  <div
+                    className="h-1.5 w-full overflow-hidden rounded-full"
+                    style={{ backgroundColor: 'var(--theme-border, #3b2e25)' }}
+                    aria-hidden="true"
+                  >
                     <div
-                      key={p.id || idx}
-                      className="h-1 flex-1 overflow-hidden rounded-full"
-                      style={{ backgroundColor: 'var(--theme-border, #3b2e25)' }}
-                    >
-                      {isPast ? (
-                        <div
-                          className="h-full w-full"
-                          style={{ backgroundColor: 'var(--theme-accent, #d9a45f)' }}
-                        />
-                      ) : isActive && isCurrentReady && !isPaused && !shouldReduceMotion ? (
-                        <motion.div
-                          key={`bar-${clampedPhotoIndex}-${isPaused}`}
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: 1 }}
-                          transition={{ duration: AUTO_ADVANCE_MS / 1000, ease: 'linear' }}
-                          style={{
-                            transformOrigin: 'left center',
-                            backgroundColor: 'var(--theme-accent, #d9a45f)',
-                          }}
-                          className="h-full w-full"
-                        />
-                      ) : isActive ? (
-                        <div
-                          className="h-full w-full opacity-60"
-                          style={{ backgroundColor: 'var(--theme-accent, #d9a45f)' }}
-                        />
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${((clampedPhotoIndex + 1) / safePhotos.length) * 100}%`,
+                        backgroundColor: 'var(--theme-accent, #d9a45f)',
+                      }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="flex shrink-0 gap-1" aria-hidden="true">
+                  {safePhotos.map((p, idx) => {
+                    const isPast = idx < clampedPhotoIndex;
+                    const isActive = idx === clampedPhotoIndex;
+                    return (
+                      <div
+                        key={p.id || idx}
+                        className="h-1 flex-1 overflow-hidden rounded-full"
+                        style={{ backgroundColor: 'var(--theme-border, #3b2e25)' }}
+                      >
+                        {isPast ? (
+                          <div
+                            className="h-full w-full"
+                            style={{ backgroundColor: 'var(--theme-accent, #d9a45f)' }}
+                          />
+                        ) : isActive && isCurrentReady && !isPaused && !shouldReduceMotion ? (
+                          <motion.div
+                            key={`bar-${clampedPhotoIndex}-${isPaused}`}
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            transition={{ duration: AUTO_ADVANCE_MS / 1000, ease: 'linear' }}
+                            style={{
+                              transformOrigin: 'left center',
+                              backgroundColor: 'var(--theme-accent, #d9a45f)',
+                            }}
+                            className="h-full w-full"
+                          />
+                        ) : isActive ? (
+                          <div
+                            className="h-full w-full opacity-60"
+                            style={{ backgroundColor: 'var(--theme-accent, #d9a45f)' }}
+                          />
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="flex shrink-0 items-center justify-between text-[11px]">
-                <span style={{ color: 'var(--theme-muted, #b8a898)' }}>
-                  Memory {clampedPhotoIndex + 1} of {safePhotos.length}
+                <span
+                  className="tabular-nums font-medium"
+                  style={{ color: 'var(--theme-muted, #b8a898)' }}
+                >
+                  {clampedPhotoIndex + 1} / {safePhotos.length}
                 </span>
                 <button
                   type="button"

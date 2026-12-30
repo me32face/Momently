@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ShieldAlert, Palette, LayoutDashboard } from 'lucide-react';
+import { ShieldAlert, Palette, LayoutDashboard, ImagePlus } from 'lucide-react';
 import { SignOutButton } from '@/components/auth/SignOutButton';
 
 export function AdminNav({ activeTab = 'themes', userEmail }) {
@@ -33,6 +33,13 @@ export function AdminNav({ activeTab = 'themes', userEmail }) {
           >
             <Palette className="h-4 w-4" aria-hidden="true" />
             Themes
+          </Link>
+          <Link
+            href="/admin/requests"
+            className={`${linkBase} ${activeTab === 'requests' ? activeClass : idleClass}`}
+          >
+            <ImagePlus className="h-4 w-4" aria-hidden="true" />
+            Requests
           </Link>
           <Link
             href="/admin/reports"

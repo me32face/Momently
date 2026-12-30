@@ -19,7 +19,7 @@ async function loadOwnedPage(id, userId) {
     };
   }
 
-  const page = await Page.findById(id).select('_id ownerId').lean();
+  const page = await Page.findById(id).select('_id ownerId photoLimit accessVersion').lean();
   if (!page) {
     return {
       page: null,
@@ -37,7 +37,7 @@ async function loadOwnedPage(id, userId) {
   return { page, errorResponse: null };
 }
 
-function serializePhoto(photo, pageId) {
+function serializePhoto(photo, pageId, accessVersion = 1) {
   return {
     id: photo._id.toString(),
     width: photo.width,
@@ -47,8 +47,9 @@ function serializePhoto(photo, pageId) {
     caption: photo.caption || '',
     milestoneDate: photo.milestoneDate || '',
     order: photo.order,
+    selectedForHeart: Boolean(photo.selectedForHeart),
     // Protected streaming route only — never expose Cloudinary URLs.
-    previewUrl: `/api/pages/${pageId}/photos/${photo._id.toString()}`,
+    previewUrl: `/api/pages/${pageId}/photos/${photo._id.toString()}?v=${accessVersion}`,
   };
 }
 
@@ -68,7 +69,9 @@ export async function GET(_request, { params }) {
       .lean();
 
     return NextResponse.json({
-      photos: photos.map((photo) => serializePhoto(photo, page._id.toString())),
+      photos: photos.map((photo) =>
+        serializePhoto(photo, page._id.toString(), Number(page.accessVersion) || 1)
+      ),
     });
   } catch (error) {
     console.error('GET /api/pages/[id]/photos error:', error?.message || 'Unknown error');
@@ -135,10 +138,14 @@ export async function POST(request, { params }) {
     const { page, errorResponse } = await loadOwnedPage(id, user.id);
     if (errorResponse) return errorResponse;
 
+    const approvedLimit = Math.min(
+      LIMITS.ABSOLUTE_MAX_PHOTOS_PER_PAGE,
+      Math.max(LIMITS.MAX_PHOTOS_PER_PAGE, Number(page.photoLimit) || LIMITS.MAX_PHOTOS_PER_PAGE)
+    );
     const existingCount = await Photo.countDocuments({ pageId: page._id });
-    if (existingCount >= LIMITS.MAX_PHOTOS_PER_PAGE) {
+    if (existingCount >= approvedLimit) {
       return NextResponse.json(
-        { error: `Maximum ${LIMITS.MAX_PHOTOS_PER_PAGE} photos per page.` },
+        { error: `This page allows up to ${approvedLimit} photos right now.` },
         { status: 400 }
       );
     }
@@ -171,7 +178,7 @@ export async function POST(request, { params }) {
     });
 
     return NextResponse.json(
-      { photo: serializePhoto(created, page._id.toString()) },
+      { photo: serializePhoto(created, page._id.toString(), Number(page.accessVersion) || 1) },
       { status: 201 }
     );
   } catch (error) {

@@ -27,6 +27,7 @@ import { PhonePreview } from '@/components/editor/PhonePreview';
 import { SmartPhoto } from '@/components/ui/SmartPhoto';
 import { ThemePicker } from '@/components/editor/ThemePicker';
 import { ReasonsEditor } from '@/components/editor/ReasonsEditor';
+import { PhotoLimitRequestBox } from '@/components/editor/PhotoLimitRequestBox';
 
 function toLocalDateTimeInput(isoString) {
   if (!isoString) return '';
@@ -42,9 +43,14 @@ export function EditPageClient({
   initialPage,
   initialPhotos = [],
   approvedThemes = [],
+  initialLimitRequest = null,
 }) {
   const router = useRouter();
   const builtTemplates = useMemo(() => TEMPLATES.filter((t) => t.built), []);
+  const pagePhotoLimit = Math.min(
+    LIMITS.ABSOLUTE_MAX_PHOTOS_PER_PAGE,
+    Math.max(LIMITS.MAX_PHOTOS_PER_PAGE, Number(initialPage.photoLimit) || LIMITS.MAX_PHOTOS_PER_PAGE)
+  );
 
   const [draft, setDraft] = useState({
     occasion: initialPage.occasion,
@@ -188,9 +194,9 @@ export function EditPageClient({
     setError('');
     setStatusMessage('');
 
-    const remaining = LIMITS.MAX_PHOTOS_PER_PAGE - photos.length;
+    const remaining = pagePhotoLimit - photos.length;
     if (remaining <= 0) {
-      setError(`You can have up to ${LIMITS.MAX_PHOTOS_PER_PAGE} photos on a page.`);
+      setError(`This page allows up to ${pagePhotoLimit} photos right now.`);
       return;
     }
 
@@ -247,6 +253,41 @@ export function EditPageClient({
       setStatusMessage('Photo note saved.');
     } catch {
       setError('Could not update photo note.');
+    } finally {
+      setPhotoBusyId(null);
+    }
+  }
+
+  async function handleToggleHeart(photo) {
+    const nextValue = !photo.selectedForHeart;
+    const selectedCount = photos.filter((p) => p.selectedForHeart).length;
+    if (nextValue && selectedCount >= LIMITS.HEART_COLLAGE_MAX_PHOTOS) {
+      setError(`You can pick up to ${LIMITS.HEART_COLLAGE_MAX_PHOTOS} photos for the heart collage.`);
+      return;
+    }
+
+    setPhotoBusyId(photo.id);
+    setError('');
+    try {
+      const response = await fetch(`/api/pages/${initialPage.id}/photos/${photo.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ selectedForHeart: nextValue }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data?.error || 'Could not update heart collage selection.');
+        return;
+      }
+      setPhotos((prev) =>
+        prev.map((item) =>
+          item.id === photo.id
+            ? { ...item, selectedForHeart: Boolean(data.photo.selectedForHeart) }
+            : item
+        )
+      );
+    } catch {
+      setError('Could not update selection right now.');
     } finally {
       setPhotoBusyId(null);
     }
@@ -632,13 +673,28 @@ export function EditPageClient({
               <div>
                 <h2 className="font-display text-2xl font-semibold">Photos</h2>
                 <p className="text-xs text-[var(--muted)]">
-                  Whole photos are shown without cropping · Max {LIMITS.MAX_PHOTOS_PER_PAGE} photos
+                  Whole photos are shown without cropping · Limit {pagePhotoLimit} photos
                 </p>
               </div>
               <span className="rounded-full bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--muted)]">
-                {photos.length} / {LIMITS.MAX_PHOTOS_PER_PAGE}
+                {photos.length} / {pagePhotoLimit}
               </span>
             </div>
+
+            <PhotoLimitRequestBox
+              pageId={initialPage.id}
+              currentLimit={pagePhotoLimit}
+              initialRequest={initialLimitRequest}
+            />
+
+            {draft.templateId === 'blush_love_story' &&
+            photos.length > LIMITS.HEART_COLLAGE_MAX_PHOTOS ? (
+              <p className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)]/60 px-3 py-2 text-xs text-[var(--muted)]">
+                Choose up to <strong>{LIMITS.HEART_COLLAGE_MAX_PHOTOS}</strong> photos for the
+                heart collage ({photos.filter((p) => p.selectedForHeart).length} selected). The
+                rest appear right below in a gallery.
+              </p>
+            ) : null}
 
             <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] px-4 py-5 text-center transition-colors hover:bg-[var(--surface-elevated)]">
               {uploadingPhoto ? (
@@ -653,7 +709,7 @@ export function EditPageClient({
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 multiple
-                disabled={uploadingPhoto || photos.length >= LIMITS.MAX_PHOTOS_PER_PAGE}
+                disabled={uploadingPhoto || photos.length >= pagePhotoLimit}
                 onChange={handleAddPhotos}
                 className="sr-only"
               />
@@ -736,6 +792,22 @@ export function EditPageClient({
                           >
                             {busy ? 'Saving…' : 'Save note'}
                           </button>
+
+                          {draft.templateId === 'blush_love_story' &&
+                          photos.length > LIMITS.HEART_COLLAGE_MAX_PHOTOS ? (
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleToggleHeart(photo)}
+                              className={`rounded-full border px-3 py-1 text-xs font-medium disabled:opacity-40 ${
+                                photo.selectedForHeart
+                                  ? 'border-[#b8324f] bg-[#f8dde3] text-[#b8324f]'
+                                  : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted)]'
+                              }`}
+                            >
+                              {photo.selectedForHeart ? 'In heart ✓' : 'Add to heart'}
+                            </button>
+                          ) : null}
                         </div>
                       </div>
                     </div>

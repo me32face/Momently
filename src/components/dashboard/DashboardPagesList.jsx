@@ -124,7 +124,9 @@ export function DashboardPagesList({ initialPages = [], createdSlug = '' }) {
                 <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-[var(--muted)]">
                   <span className="inline-flex items-center gap-1">
                     <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    {page.photoCount} photo{page.photoCount === 1 ? '' : 's'}
+                    {page.photoCount}
+                    {page.photoLimit > 10 ? ` / ${page.photoLimit}` : ''} photo
+                    {page.photoCount === 1 && page.photoLimit <= 10 ? '' : 's'}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Lock className="h-3.5 w-3.5" aria-hidden="true" />

@@ -94,6 +94,10 @@ export function serializeOwnerPage(page, photoCount = 0) {
     revealAt: page.revealAt ? new Date(page.revealAt).toISOString() : null,
     passcodeRequired: Boolean(page.passcodeRequired),
     accessVersion: Number(page.accessVersion) || 1,
+    photoLimit: Math.min(
+      LIMITS.ABSOLUTE_MAX_PHOTOS_PER_PAGE,
+      Math.max(LIMITS.MAX_PHOTOS_PER_PAGE, Number(page.photoLimit) || LIMITS.MAX_PHOTOS_PER_PAGE)
+    ),
     isDisabled: Boolean(page.isDisabled),
     disabledReason: page.disabledReason || '',
     photoCount,

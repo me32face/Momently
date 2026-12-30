@@ -6,3 +6,4 @@ export { Wish } from '@/models/Wish';
 export { Theme } from '@/models/Theme';
 export { PasscodeAttempt } from '@/models/PasscodeAttempt';
 export { Report } from '@/models/Report';
+export { PhotoLimitRequest } from '@/models/PhotoLimitRequest';

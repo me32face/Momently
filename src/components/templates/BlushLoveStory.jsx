@@ -781,7 +781,18 @@ function HeartPhotoCollage({
   const [inView, setInView] = useState(Boolean(shouldReduceMotion));
   const [formed, setFormed] = useState(Boolean(shouldReduceMotion));
 
-  const collagePhotos = photos.slice(0, HEART_SLOTS_10.length);
+  // Select up to 10 photos for the heart (explicitly flagged first, then earliest remaining).
+  // Any photos beyond those 10 appear below in the lazy-loaded "More memories" gallery.
+  const { heartItems, galleryItems } = useMemo(() => {
+    const indexed = photos.map((photo, originalIndex) => ({ photo, originalIndex }));
+    const flagged = indexed.filter((item) => item.photo.selectedForHeart);
+    const unflagged = indexed.filter((item) => !item.photo.selectedForHeart);
+    const combined = [...flagged, ...unflagged];
+    return {
+      heartItems: combined.slice(0, HEART_SLOTS_10.length),
+      galleryItems: combined.slice(HEART_SLOTS_10.length),
+    };
+  }, [photos]);
 
   useEffect(() => {
     if (shouldReduceMotion || inView) return undefined;
@@ -806,20 +817,20 @@ function HeartPhotoCollage({
 
   useEffect(() => {
     if (!inView || formed || shouldReduceMotion) return undefined;
-    const totalMs = Math.max(800, collagePhotos.length * 140 + 620);
+    const totalMs = Math.max(800, heartItems.length * 140 + 620);
     const t = window.setTimeout(() => setFormed(true), totalMs);
     return () => window.clearTimeout(t);
-  }, [collagePhotos.length, formed, inView, shouldReduceMotion]);
+  }, [heartItems.length, formed, inView, shouldReduceMotion]);
 
   const activeSlots = useMemo(() => {
-    const n = collagePhotos.length;
+    const n = heartItems.length;
     if (n >= 10) return HEART_SLOTS_10;
     if (n === 9) return HEART_SLOTS_10.slice(0, 9);
     if (n === 8) return [0, 1, 2, 4, 5, 7, 8, 9].map((i) => HEART_SLOTS_10[i]);
     if (n === 7) return [0, 1, 2, 4, 6, 8, 9].map((i) => HEART_SLOTS_10[i]);
     if (n === 6) return [0, 1, 2, 4, 8, 9].map((i) => HEART_SLOTS_10[i]);
     return HEART_SLOTS_10.slice(0, n);
-  }, [collagePhotos.length]);
+  }, [heartItems.length]);
 
   const runBeat = formed && shouldAnimate && inViewportNow;
 
@@ -843,7 +854,7 @@ function HeartPhotoCollage({
           />
         </svg>
 
-        {collagePhotos.map((photo, idx) => {
+        {heartItems.map(({ photo, originalIndex }, idx) => {
           const slot = activeSlots[idx] || HEART_SLOTS_10[idx];
           const aspect =
             photo.width && photo.height
@@ -852,7 +863,7 @@ function HeartPhotoCollage({
 
           return (
             <div
-              key={`heart-${photo.id || idx}`}
+              key={`heart-${photo.id || originalIndex}`}
               style={{
                 left: `${slot.cx}%`,
                 top: `${slot.cy}%`,
@@ -864,7 +875,7 @@ function HeartPhotoCollage({
             >
               <motion.button
                 type="button"
-                onClick={() => onOpenFull(idx)}
+                onClick={() => onOpenFull(originalIndex)}
                 aria-label={`View heart collage photo ${idx + 1} full size`}
                 initial={
                   shouldReduceMotion
@@ -923,6 +934,52 @@ function HeartPhotoCollage({
       <p className="mt-2 text-center text-[11px] text-[#7a585e]">
         Tap any photo in the heart to view it full size
       </p>
+
+      {/* Extra photos beyond the 10 heart slots appear cleanly in a lazy-loaded gallery */}
+      {galleryItems.length > 0 ? (
+        <div className="mt-8 space-y-4">
+          <div className="text-center">
+            <p className="font-script text-3xl font-semibold text-[#b8324f]">
+              More memories ({galleryItems.length})
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {galleryItems.map(({ photo, originalIndex }) => {
+              const aspect =
+                photo.width && photo.height
+                  ? Math.max(0.68, Math.min(1.45, photo.width / photo.height))
+                  : 1;
+              return (
+                <button
+                  key={`extra-${photo.id || originalIndex}`}
+                  type="button"
+                  onClick={() => onOpenFull(originalIndex)}
+                  aria-label={`View photo ${originalIndex + 1} full size`}
+                  className="overflow-hidden rounded-[3px] border border-[#e7cbd0] bg-[#fffdf9] p-1.5 pb-2.5 text-left shadow-[0_6px_16px_rgba(59,36,40,0.09)] focus-visible:outline-2 focus-visible:outline-[#b8324f]"
+                >
+                  <div
+                    className="w-full overflow-hidden rounded-[2px] bg-[#f8ece6]"
+                    style={{ aspectRatio: `${aspect}` }}
+                  >
+                    <SmartPhoto
+                      src={photo.previewUrl}
+                      alt={photo.caption || `Memory ${originalIndex + 1}`}
+                      className="h-full w-full"
+                      placeholderStyle={{ backgroundColor: '#f3e1dc' }}
+                      eager={false}
+                    />
+                  </div>
+                  {photo.caption ? (
+                    <p className="mt-1.5 line-clamp-1 px-0.5 font-script text-lg text-[#3b2428]">
+                      {photo.caption}
+                    </p>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

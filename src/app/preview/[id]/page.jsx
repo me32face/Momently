@@ -45,6 +45,7 @@ export default async function OwnerPreviewPage({ params }) {
     height: photo.height,
     caption: photo.caption || '',
     milestoneDate: photo.milestoneDate || '',
+    selectedForHeart: Boolean(photo.selectedForHeart),
     previewUrl: `/api/pages/${page._id.toString()}/photos/${photo._id.toString()}?v=${accessVersion}`,
   }));
 
