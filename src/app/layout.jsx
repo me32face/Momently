@@ -1,0 +1,61 @@
+import {
+  Caveat,
+  Cormorant_Garamond,
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+} from 'next/font/google';
+import { MotionProvider } from '@/components/providers/MotionProvider';
+import '@/app/globals.css';
+
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-cormorant',
+  display: 'swap',
+});
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-playfair',
+  display: 'swap',
+});
+
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
+
+const caveat = Caveat({
+  subsets: ['latin'],
+  weight: ['400', '600'],
+  variable: '--font-caveat',
+  display: 'swap',
+});
+
+export const metadata = {
+  title: 'Momently — Private surprise memory pages',
+  description:
+    'Create intimate, passcode-protected memory pages for birthdays, anniversaries, weddings, proposals, and celebrations. Share with one private link.',
+};
+
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#f9f5ef',
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html
+      lang="en"
+      className={`${cormorant.variable} ${playfair.variable} ${jakarta.variable} ${caveat.variable}`}
+    >
+      <body className="min-h-dvh antialiased">
+        <MotionProvider>{children}</MotionProvider>
+      </body>
+    </html>
+  );
+}

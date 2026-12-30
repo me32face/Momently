@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f9f5ef;
+  --surface: #fffdf9;
+  --surface-elevated: #f2ebe1;
+  --text: #221b16;
+  --muted: #6c5e52;
+  --accent: #8f4734;
+  --accent-soft: #ead8ce;
+  --accent-contrast: #fffdf9;
+  --border: #e3d7c8;
+  --dark-surface: #17120f;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--bg);
+    color: var(--text);
+    overflow-x: clip;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  section[id],
+  h1,
+  h2,
+  h3 {
+    scroll-margin-top: 5rem;
+  }
+}
+
+.font-display {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+.font-editorial {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+
+.font-script {
+  font-family: var(--font-caveat), cursive;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,43 @@
+export const candlelitObsidian = {
+  slug: 'candlelit-obsidian',
+  name: 'Candlelit Obsidian',
+  description: 'Deep espresso night sky softened by warm beeswax amber and ivory ink.',
+  templateId: 'midnight_envelope',
+  occasions: ['birthday', 'proposal', 'valentines_day', 'anniversary'],
+  recipientTypes: ['partner', 'family'],
+  status: 'approved',
+  source: 'seed',
+  palette: {
+    bg: '#120f0d',
+    surface: '#1c1613',
+    surfaceElevated: '#261d18',
+    text: '#f6efe4',
+    muted: '#b8a898',
+    accent: '#d9a45f',
+    accentSoft: '#4c351e',
+    accentContrast: '#14100d',
+    border: '#3b2e25',
+  },
+  fonts: {
+    display: 'cormorant',
+    body: 'jakarta',
+    script: 'caveat',
+  },
+  background: {
+    type: 'radial-glow',
+    primary: 'radial-gradient(circle at 50% 24%, rgba(217, 164, 95, 0.20) 0%, rgba(18, 15, 13, 0) 62%)',
+    secondary: 'linear-gradient(180deg, #17120f 0%, #100d0b 100%)',
+    grainOpacity: 0.04,
+  },
+  motion: {
+    preset: 'candle-calm',
+    durationScale: 1,
+  },
+  decorations: {
+    motifSet: 'candle-wax',
+    envelopeSealColor: '#8d2f2b',
+    glowColor: '#d9a45f',
+    dividerStyle: 'flourish',
+  },
+  licenseNotes: 'Original Momently palette and inline SVG motifs. Uses Google Fonts under SIL OFL 1.1.',
+};

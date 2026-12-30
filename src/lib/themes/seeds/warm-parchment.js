@@ -1,0 +1,43 @@
+export const warmParchment = {
+  slug: 'warm-parchment',
+  name: 'Warm Parchment',
+  description: 'Sun-warmed cotton paper paired with terracotta ink and calm serif lines.',
+  templateId: 'story_timeline',
+  occasions: ['anniversary', 'wedding', 'proposal', 'onam', 'vishu'],
+  recipientTypes: ['partner', 'family'],
+  status: 'approved',
+  source: 'seed',
+  palette: {
+    bg: '#f7f1e6',
+    surface: '#fffaf2',
+    surfaceElevated: '#efe5d4',
+    text: '#2c221b',
+    muted: '#6e5c4e',
+    accent: '#9c5236',
+    accentSoft: '#e7d2c4',
+    accentContrast: '#fffaf2',
+    border: '#d9cab6',
+  },
+  fonts: {
+    display: 'playfair',
+    body: 'jakarta',
+    script: 'caveat',
+  },
+  background: {
+    type: 'paper-grain',
+    primary: 'radial-gradient(circle at 80% 10%, rgba(156, 82, 54, 0.08) 0%, rgba(247, 241, 230, 0) 55%)',
+    secondary: 'linear-gradient(180deg, #faf5ec 0%, #f3ebdc 100%)',
+    grainOpacity: 0.05,
+  },
+  motion: {
+    preset: 'editorial-drift',
+    durationScale: 1,
+  },
+  decorations: {
+    motifSet: 'timeline-botanical',
+    envelopeSealColor: '#9c5236',
+    glowColor: '#e7d2c4',
+    dividerStyle: 'hairline',
+  },
+  licenseNotes: 'Original Momently palette and inline SVG motifs. Uses Google Fonts under SIL OFL 1.1.',
+};

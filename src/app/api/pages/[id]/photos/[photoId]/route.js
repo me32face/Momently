@@ -1,0 +1,179 @@
+import { NextResponse } from 'next/server';
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import { requireApiUser } from '@/lib/auth/guards';
+import { connectDB } from '@/lib/db';
+import { deletePrivatePhotos, fetchPrivatePhotoResponse } from '@/lib/cloudinary';
+import { LIMITS } from '@/lib/constants';
+import { Page } from '@/models/Page';
+import { Photo } from '@/models/Photo';
+
+const updatePhotoMetaSchema = z.object({
+  caption: z.string().trim().max(LIMITS.MAX_CAPTION_LENGTH).optional(),
+  milestoneDate: z.string().trim().max(40).optional(),
+  order: z.number().int().min(0).max(50).optional(),
+});
+
+export const runtime = 'nodejs';
+
+const MIME_BY_FORMAT = {
+  jpeg: 'image/jpeg',
+  jpg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+};
+
+async function loadOwnedPhoto(id, photoId, userId) {
+  if (
+    !mongoose.Types.ObjectId.isValid(id) ||
+    !mongoose.Types.ObjectId.isValid(photoId)
+  ) {
+    return {
+      photo: null,
+      errorResponse: NextResponse.json({ error: 'Invalid ID.' }, { status: 400 }),
+    };
+  }
+
+  const page = await Page.findById(id).select('_id ownerId').lean();
+  if (!page) {
+    return {
+      photo: null,
+      errorResponse: NextResponse.json({ error: 'Page not found.' }, { status: 404 }),
+    };
+  }
+
+  if (page.ownerId.toString() !== userId) {
+    return {
+      photo: null,
+      errorResponse: NextResponse.json({ error: 'Forbidden.' }, { status: 403 }),
+    };
+  }
+
+  const photo = await Photo.findOne({ _id: photoId, pageId: page._id }).lean();
+  if (!photo) {
+    return {
+      photo: null,
+      errorResponse: NextResponse.json({ error: 'Photo not found.' }, { status: 404 }),
+    };
+  }
+
+  return { photo, errorResponse: null };
+}
+
+/**
+ * Owner-only private photo stream. Always streams bytes directly from Cloudinary;
+ * never redirects to or exposes a Cloudinary URL.
+ */
+export async function GET(_request, { params }) {
+  const { user, errorResponse: authError } = await requireApiUser();
+  if (authError) return authError;
+
+  const { id, photoId } = await params;
+
+  try {
+    await connectDB();
+    const { photo, errorResponse } = await loadOwnedPhoto(id, photoId, user.id);
+    if (errorResponse) return errorResponse;
+
+    const upstream = await fetchPrivatePhotoResponse(photo.cloudinaryPublicId, {
+      format: photo.format,
+    });
+
+    const contentType = MIME_BY_FORMAT[photo.format] || 'application/octet-stream';
+    const contentLength = upstream.headers.get('content-length');
+    const headers = {
+      'Content-Type': contentType,
+      // Short private browser cache only — never cached by shared proxies or CDNs.
+      'Cache-Control': 'private, max-age=300, must-revalidate',
+      Vary: 'Cookie',
+      'X-Content-Type-Options': 'nosniff',
+      'X-Robots-Tag': 'noindex, nofollow, noarchive',
+    };
+    if (contentLength) {
+      headers['Content-Length'] = contentLength;
+    }
+
+    return new Response(upstream.body, {
+      status: 200,
+      headers,
+    });
+  } catch (error) {
+    console.error('GET /api/pages/[id]/photos/[photoId] error:', error?.message || 'Unknown error');
+    return NextResponse.json({ error: 'Could not load photo.' }, { status: 502 });
+  }
+}
+
+export async function PATCH(request, { params }) {
+  const { user, errorResponse: authError } = await requireApiUser();
+  if (authError) return authError;
+
+  const { id, photoId } = await params;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
+
+  const parsed = updatePhotoMetaSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Please check photo caption details.' }, { status: 400 });
+  }
+
+  try {
+    await connectDB();
+    const { photo, errorResponse } = await loadOwnedPhoto(id, photoId, user.id);
+    if (errorResponse) return errorResponse;
+
+    const updates = {};
+    if (parsed.data.caption !== undefined) updates.caption = parsed.data.caption;
+    if (parsed.data.milestoneDate !== undefined) updates.milestoneDate = parsed.data.milestoneDate;
+    if (parsed.data.order !== undefined) updates.order = parsed.data.order;
+
+    const updated = await Photo.findByIdAndUpdate(
+      photo._id,
+      { $set: updates },
+      { new: true }
+    ).lean();
+
+    return NextResponse.json({
+      photo: {
+        id: updated._id.toString(),
+        caption: updated.caption || '',
+        milestoneDate: updated.milestoneDate || '',
+        order: updated.order,
+      },
+    });
+  } catch (error) {
+    console.error(
+      'PATCH /api/pages/[id]/photos/[photoId] error:',
+      error?.message || 'Unknown error'
+    );
+    return NextResponse.json({ error: 'Could not update photo details.' }, { status: 500 });
+  }
+}
+
+export async function DELETE(_request, { params }) {
+  const { user, errorResponse: authError } = await requireApiUser();
+  if (authError) return authError;
+
+  const { id, photoId } = await params;
+
+  try {
+    await connectDB();
+    const { photo, errorResponse } = await loadOwnedPhoto(id, photoId, user.id);
+    if (errorResponse) return errorResponse;
+
+    await deletePrivatePhotos([photo.cloudinaryPublicId]);
+    await Photo.deleteOne({ _id: photo._id });
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error(
+      'DELETE /api/pages/[id]/photos/[photoId] error:',
+      error?.message || 'Unknown error'
+    );
+    return NextResponse.json({ error: 'Could not delete photo.' }, { status: 500 });
+  }
+}
