@@ -14,7 +14,6 @@ import {
 
 const OCCASION_LABELS = new Map(OCCASIONS.map((o) => [o.id, o.label]));
 const HOLD_DURATION_MS = 2000;
-const QUICK_TAP_MS = 260;
 
 const TONE_CONFIG = {
   partner: {
@@ -112,31 +111,18 @@ export function BlushOpeningCover({
   const startTimeRef = useRef(null);
   const triggeredRef = useRef(false);
 
-  const stopHold = useCallback(
-    ({ allowQuickTap = false } = {}) => {
-      if (rafRef.current) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
+  const stopHold = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
 
-      const elapsed = startTimeRef.current ? performance.now() - startTimeRef.current : 0;
-      startTimeRef.current = null;
-      setHolding(false);
+    startTimeRef.current = null;
+    setHolding(false);
 
-      if (triggeredRef.current) return;
-
-      // Normal-tap fallback: a quick tap (< 260ms) opens immediately so nobody gets stuck.
-      if (allowQuickTap && elapsed > 0 && elapsed < QUICK_TAP_MS) {
-        triggeredRef.current = true;
-        setHoldProgress(1);
-        onOpen();
-        return;
-      }
-
-      setHoldProgress(0);
-    },
-    [onOpen]
-  );
+    if (triggeredRef.current) return;
+    setHoldProgress(0);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -144,15 +130,8 @@ export function BlushOpeningCover({
     };
   }, []);
 
-  function startHold(event) {
-    if (triggeredRef.current) return;
-    if (event.button !== undefined && event.button !== 0) return;
-
-    if (shouldReduceMotion) {
-      triggeredRef.current = true;
-      onOpen();
-      return;
-    }
+  const beginHoldProgress = useCallback(() => {
+    if (triggeredRef.current || startTimeRef.current) return;
 
     setHolding(true);
     startTimeRef.current = performance.now();
@@ -176,14 +155,29 @@ export function BlushOpeningCover({
     };
 
     rafRef.current = requestAnimationFrame(tick);
+  }, [onOpen]);
+
+  function startHold(event) {
+    event.stopPropagation();
+    if (triggeredRef.current) return;
+    if (event.button !== undefined && event.button !== 0) return;
+    beginHoldProgress();
   }
 
   function handleKeyDown(event) {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      if (triggeredRef.current) return;
-      triggeredRef.current = true;
-      onOpen();
+      event.stopPropagation();
+      if (event.repeat || triggeredRef.current) return;
+      beginHoldProgress();
+    }
+  }
+
+  function handleKeyUp(event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      event.stopPropagation();
+      stopHold();
     }
   }
 
@@ -291,12 +285,26 @@ export function BlushOpeningCover({
           <div className="absolute left-1/2 top-[56%] -translate-x-1/2 -translate-y-1/2">
             <button
               type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
               onPointerDown={startHold}
-              onPointerUp={() => stopHold({ allowQuickTap: true })}
-              onPointerLeave={() => stopHold({ allowQuickTap: false })}
-              onPointerCancel={() => stopHold({ allowQuickTap: false })}
+              onPointerUp={(e) => {
+                e.stopPropagation();
+                stopHold();
+              }}
+              onPointerLeave={(e) => {
+                e.stopPropagation();
+                stopHold();
+              }}
+              onPointerCancel={(e) => {
+                e.stopPropagation();
+                stopHold();
+              }}
               onKeyDown={handleKeyDown}
-              aria-label={`Hold for 2 seconds or press Enter to open ${recipient}'s surprise`}
+              onKeyUp={handleKeyUp}
+              aria-label={`Press and hold for 2 seconds to open ${recipient}'s surprise`}
               className="relative flex h-24 w-24 touch-none select-none items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b8324f]"
             >
               {/* Progress ring */}
@@ -357,7 +365,7 @@ export function BlushOpeningCover({
         {holding ? 'Keep holding…' : 'Press and hold the seal'}
       </p>
       <p className="mt-0.5 text-[11px] text-[#7a585e]">
-        {holding ? 'Almost open!' : '2 seconds to unseal — or just tap'}
+        {holding ? 'Almost open!' : 'Hold for 2 seconds to unseal'}
       </p>
     </main>
   );

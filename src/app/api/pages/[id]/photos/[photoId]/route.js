@@ -1,10 +1,16 @@
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { z } from 'zod';
+import { nanoid } from 'nanoid';
 import { requireApiUser } from '@/lib/auth/guards';
 import { connectDB } from '@/lib/db';
-import { deletePrivatePhotos, fetchPrivatePhotoResponse } from '@/lib/cloudinary';
+import {
+  deletePrivatePhotos,
+  fetchPrivatePhotoResponse,
+  uploadPrivatePhotoBuffer,
+} from '@/lib/cloudinary';
 import { LIMITS } from '@/lib/constants';
+import { validateImageUpload } from '@/lib/security/uploadCheck';
 import { syncPagePhotoCount, syncUserStorageCounters } from '@/lib/storage/syncCounters';
 import { Page } from '@/models/Page';
 import { Photo } from '@/models/Photo';
@@ -200,5 +206,131 @@ export async function DELETE(_request, { params }) {
       error?.message || 'Unknown error'
     );
     return NextResponse.json({ error: 'Could not delete photo.' }, { status: 500 });
+  }
+}
+
+/**
+ * Owner-only in-place photo replacement.
+ * Works even when the page is already at its maximum photo limit, preserving order,
+ * caption, milestoneDate, and heart-collage selection.
+ */
+export async function PUT(request, { params }) {
+  const { user, errorResponse: authError } = await requireApiUser();
+  if (authError) return authError;
+
+  const { id, photoId } = await params;
+
+  let formData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return NextResponse.json({ error: 'Expected multipart form data.' }, { status: 400 });
+  }
+
+  const entries = formData.getAll('photo');
+  if (entries.length !== 1) {
+    return NextResponse.json(
+      { error: 'Upload exactly one replacement photo.' },
+      { status: 400 }
+    );
+  }
+
+  const file = entries[0];
+  if (!file || typeof file.arrayBuffer !== 'function') {
+    return NextResponse.json({ error: 'Missing image file.' }, { status: 400 });
+  }
+
+  if (file.size > LIMITS.MAX_PHOTO_BYTES) {
+    return NextResponse.json(
+      { error: 'Image must be under 2 MB after compression.' },
+      { status: 413 }
+    );
+  }
+
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const validation = validateImageUpload({
+    buffer,
+    declaredType: file.type,
+  });
+
+  if (!validation.ok) {
+    return NextResponse.json({ error: validation.error }, { status: 400 });
+  }
+
+  let newPublicId = null;
+
+  try {
+    await connectDB();
+    const { photo, errorResponse } = await loadOwnedPhoto(id, photoId, user.id);
+    if (errorResponse) return errorResponse;
+
+    const oldPublicId = photo.cloudinaryPublicId;
+
+    const uploaded = await uploadPrivatePhotoBuffer(buffer, {
+      folder: `momently/pages/${photo.pageId.toString()}`,
+      publicId: nanoid(16),
+    });
+    newPublicId = uploaded.cloudinaryPublicId;
+
+    const normalizedFormat = uploaded.format === 'jpg' ? 'jpeg' : uploaded.format;
+    const finalBytes = Math.min(uploaded.bytes || buffer.length, LIMITS.MAX_PHOTO_BYTES);
+
+    const updated = await Photo.findByIdAndUpdate(
+      photo._id,
+      {
+        $set: {
+          cloudinaryPublicId: uploaded.cloudinaryPublicId,
+          width: uploaded.width,
+          height: uploaded.height,
+          bytes: finalBytes,
+          format: ['jpeg', 'png', 'webp'].includes(normalizedFormat)
+            ? normalizedFormat
+            : validation.format,
+        },
+      },
+      { new: true }
+    ).lean();
+
+    // Remove the replaced asset cleanly from Cloudinary & resync storage totals.
+    if (oldPublicId && oldPublicId !== newPublicId) {
+      try {
+        await deletePrivatePhotos([oldPublicId]);
+      } catch {
+        // Best-effort cleanup
+      }
+    }
+    await syncUserStorageCounters(user.id);
+
+    const pageDoc = await Page.findById(photo.pageId).select('accessVersion').lean();
+    const accessVersion = Number(pageDoc?.accessVersion) || 1;
+
+    return NextResponse.json({
+      photo: {
+        id: updated._id.toString(),
+        width: updated.width,
+        height: updated.height,
+        bytes: updated.bytes,
+        format: updated.format,
+        caption: updated.caption || '',
+        milestoneDate: updated.milestoneDate || '',
+        order: updated.order,
+        selectedForHeart: Boolean(updated.selectedForHeart),
+        // Cache-busting query forces immediate refresh of the replaced image in the editor.
+        previewUrl: `/api/pages/${photo.pageId.toString()}/photos/${updated._id.toString()}?v=${accessVersion}&u=${Date.now()}`,
+      },
+    });
+  } catch (error) {
+    if (newPublicId) {
+      try {
+        await deletePrivatePhotos([newPublicId]);
+      } catch {
+        // Best-effort cleanup
+      }
+    }
+    console.error(
+      'PUT /api/pages/[id]/photos/[photoId] error:',
+      error?.message || 'Unknown error'
+    );
+    return NextResponse.json({ error: 'Could not replace photo.' }, { status: 500 });
   }
 }

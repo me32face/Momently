@@ -1003,6 +1003,7 @@ export function BlushLoveStory({
   const [bursts, setBursts] = useState([]);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const burstIdRef = useRef(0);
+  const openedAtRef = useRef(0);
 
   const safePhotos = useMemo(() => (Array.isArray(photos) ? photos : []), [photos]);
   const safeReasons = useMemo(() => (Array.isArray(reasons) ? reasons : []), [reasons]);
@@ -1050,10 +1051,17 @@ export function BlushLoveStory({
   }
 
   function handleOpen() {
+    openedAtRef.current = Date.now();
     setOpened(true);
     if (!isEmbedded && typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
     }
+  }
+
+  function safeOpenLightbox(index) {
+    // Ignore stray click/release events right after unsealing the envelope.
+    if (Date.now() - openedAtRef.current < 550) return;
+    setLightboxIndex(index);
   }
 
   function handleReplay() {
@@ -1124,7 +1132,7 @@ export function BlushLoveStory({
             recipientType={recipientType}
             heroPhoto={safePhotos[0] || null}
             isEmbedded={isEmbedded}
-            onOpenPhoto={(i) => setLightboxIndex(i)}
+            onOpenPhoto={safeOpenLightbox}
           />
 
           <ScrapbookDivider variant="thread" shouldAnimate={shouldAnimate} />

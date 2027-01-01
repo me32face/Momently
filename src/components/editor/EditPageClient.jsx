@@ -4,7 +4,9 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -12,6 +14,7 @@ import {
   ImagePlus,
   Loader2,
   Lock,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import {
@@ -334,6 +337,71 @@ export function EditPageClient({
       );
     } catch {
       setError('Could not update selection right now.');
+    } finally {
+      setPhotoBusyId(null);
+    }
+  }
+
+  async function handleMovePhoto(index, direction) {
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= photos.length) return;
+
+    const previous = photos;
+    const reordered = [...photos];
+    const [moved] = reordered.splice(index, 1);
+    reordered.splice(targetIndex, 0, moved);
+    const updated = reordered.map((item, idx) => ({ ...item, order: idx }));
+    setPhotos(updated);
+    setError('');
+    setStatusMessage('');
+
+    try {
+      const response = await fetch(`/api/pages/${initialPage.id}/photos`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderedIds: updated.map((p) => p.id) }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setPhotos(previous);
+        setError(data?.error || 'Could not save photo order.');
+        return;
+      }
+      setStatusMessage('Photo order saved.');
+    } catch {
+      setPhotos(previous);
+      setError('Could not save photo order.');
+    }
+  }
+
+  async function handleReplacePhoto(photoId, event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setPhotoBusyId(photoId);
+    setError('');
+    setStatusMessage('');
+    try {
+      const compressed = await compressImageFile(file);
+      const formData = new FormData();
+      formData.append('photo', compressed.blob, compressed.fileName);
+
+      const response = await fetch(`/api/pages/${initialPage.id}/photos/${photoId}`, {
+        method: 'PUT',
+        body: formData,
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        setError(data?.error || 'Could not replace photo.');
+        return;
+      }
+      setPhotos((prev) =>
+        prev.map((item) => (item.id === photoId ? data.photo : item))
+      );
+      setStatusMessage('Photo replaced.');
+    } catch (err) {
+      setError(err?.message || 'Could not replace photo.');
     } finally {
       setPhotoBusyId(null);
     }
@@ -810,24 +878,46 @@ export function EditPageClient({
               </p>
             ) : null}
 
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--bg)] px-4 py-5 text-center transition-colors hover:bg-[var(--surface-elevated)]">
-              {uploadingPhoto ? (
-                <Loader2 className="h-5 w-5 animate-spin text-[var(--accent)]" aria-hidden="true" />
-              ) : (
-                <ImagePlus className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
-              )}
-              <span className="mt-1.5 text-sm font-medium">
-                {uploadingPhoto ? 'Adding photo…' : 'Add another photo'}
-              </span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                disabled={uploadingPhoto || photos.length >= pagePhotoLimit}
-                onChange={handleAddPhotos}
-                className="sr-only"
-              />
-            </label>
+            {(() => {
+              const atLimit = photos.length >= pagePhotoLimit;
+              const uploadDisabled = uploadingPhoto || atLimit;
+              return (
+                <label
+                  aria-disabled={uploadDisabled}
+                  className={`flex flex-col items-center justify-center rounded-xl border border-dashed px-4 py-5 text-center transition-colors ${
+                    uploadDisabled
+                      ? 'cursor-not-allowed border-[var(--border)] bg-[var(--surface-elevated)]/55 opacity-60'
+                      : 'cursor-pointer border-[var(--border)] bg-[var(--bg)] hover:bg-[var(--surface-elevated)]'
+                  }`}
+                >
+                  {uploadingPhoto ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-[var(--accent)]" aria-hidden="true" />
+                  ) : (
+                    <ImagePlus className="h-5 w-5 text-[var(--accent)]" aria-hidden="true" />
+                  )}
+                  <span className="mt-1.5 text-sm font-medium">
+                    {uploadingPhoto
+                      ? 'Adding photo…'
+                      : atLimit
+                        ? `Photo limit reached (${photos.length} / ${pagePhotoLimit})`
+                        : 'Add another photo'}
+                  </span>
+                  {atLimit ? (
+                    <span className="mt-0.5 text-xs text-[var(--muted)]">
+                      Replace or remove a photo, or request more above
+                    </span>
+                  ) : null}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    disabled={uploadDisabled}
+                    onChange={handleAddPhotos}
+                    className="sr-only"
+                  />
+                </label>
+              );
+            })()}
 
             {photos.length > 0 ? (
               <div className="space-y-3">
@@ -846,20 +936,57 @@ export function EditPageClient({
                       />
 
                       <div className="flex flex-1 flex-col gap-2">
-                        <div className="flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted)]">
                           <span>
                             Photo {index + 1} · {formatFileSize(photo.bytes)} ({photo.width}×
                             {photo.height})
                           </span>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => handleDeletePhoto(photo.id)}
-                            className="inline-flex items-center gap-1 text-rose-700 hover:underline disabled:opacity-40"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Remove
-                          </button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={busy || index === 0}
+                              onClick={() => handleMovePhoto(index, -1)}
+                              aria-label={`Move photo ${index + 1} up`}
+                              className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text)] hover:bg-[var(--surface-elevated)] disabled:opacity-35"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busy || index === photos.length - 1}
+                              onClick={() => handleMovePhoto(index, 1)}
+                              aria-label={`Move photo ${index + 1} down`}
+                              className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-1 text-[var(--text)] hover:bg-[var(--surface-elevated)] disabled:opacity-35"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <label
+                              className={`inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2 py-1 text-[var(--text)] ${
+                                busy
+                                  ? 'cursor-not-allowed opacity-40'
+                                  : 'cursor-pointer hover:bg-[var(--surface-elevated)]'
+                              }`}
+                            >
+                              <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                              Replace
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled={busy}
+                                onChange={(e) => handleReplacePhoto(photo.id, e)}
+                                className="sr-only"
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => handleDeletePhoto(photo.id)}
+                              className="inline-flex items-center gap-1 text-rose-700 hover:underline disabled:opacity-40"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              Remove
+                            </button>
+                          </div>
                         </div>
 
                         <input

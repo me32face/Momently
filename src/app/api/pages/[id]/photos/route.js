@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import { nanoid } from 'nanoid';
+import { z } from 'zod';
 import { requireApiUser } from '@/lib/auth/guards';
 import { connectDB } from '@/lib/db';
 import { deletePrivatePhotos, uploadPrivatePhotoBuffer } from '@/lib/cloudinary';
@@ -222,5 +223,59 @@ export async function POST(request, { params }) {
     }
     console.error('POST /api/pages/[id]/photos error:', error?.message || 'Unknown error');
     return NextResponse.json({ error: 'Failed to upload photo.' }, { status: 500 });
+  }
+}
+
+const reorderPhotosSchema = z.object({
+  orderedIds: z.array(z.string().min(1)).min(1).max(LIMITS.ABSOLUTE_MAX_PHOTOS_PER_PAGE),
+});
+
+/**
+ * Owner-only photo reordering endpoint.
+ * Persists new `order` indices atomically for photos belonging to this page.
+ */
+export async function PATCH(request, { params }) {
+  const { user, errorResponse: authError } = await requireApiUser();
+  if (authError) return authError;
+
+  const { id } = await params;
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+  }
+
+  const parsed = reorderPhotosSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: 'Invalid photo order list.' }, { status: 400 });
+  }
+
+  const uniqueIds = Array.from(new Set(parsed.data.orderedIds));
+  if (!uniqueIds.every((pid) => mongoose.Types.ObjectId.isValid(pid))) {
+    return NextResponse.json({ error: 'Invalid photo ID in list.' }, { status: 400 });
+  }
+
+  try {
+    await connectDB();
+    const { page, errorResponse } = await loadOwnedPage(id, user.id);
+    if (errorResponse) return errorResponse;
+
+    const ops = uniqueIds.map((pid, idx) => ({
+      updateOne: {
+        filter: { _id: new mongoose.Types.ObjectId(pid), pageId: page._id },
+        update: { $set: { order: idx } },
+      },
+    }));
+
+    if (ops.length > 0) {
+      await Photo.bulkWrite(ops);
+    }
+
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    console.error('PATCH /api/pages/[id]/photos error:', error?.message || 'Unknown error');
+    return NextResponse.json({ error: 'Could not save photo order.' }, { status: 500 });
   }
 }
