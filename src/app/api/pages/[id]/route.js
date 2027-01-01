@@ -4,7 +4,7 @@ import { requireApiUser } from '@/lib/auth/guards';
 import { connectDB } from '@/lib/db';
 import { deletePrivatePhotos } from '@/lib/cloudinary';
 import { hashPasscode } from '@/lib/security/passcode';
-import { serializeOwnerPage, updatePageSchema } from '@/lib/validation/page';
+import { normalizeHerNightConfig, serializeOwnerPage, updatePageSchema } from '@/lib/validation/page';
 import { syncUserStorageCounters } from '@/lib/storage/syncCounters';
 import { Page } from '@/models/Page';
 import { Photo } from '@/models/Photo';
@@ -69,6 +69,7 @@ export async function GET(_request, { params }) {
         milestoneDate: photo.milestoneDate || '',
         order: photo.order,
         selectedForHeart: Boolean(photo.selectedForHeart),
+        photoRole: photo.photoRole || 'standard',
         // Never expose Cloudinary URLs or public IDs; stream via protected route.
         previewUrl: `/api/pages/${page._id.toString()}/photos/${photo._id.toString()}?v=${accessVersion}`,
       })),
@@ -132,6 +133,10 @@ export async function PATCH(request, { params }) {
 
     if (data.reasons !== undefined) {
       updates.reasons = data.reasons.map((r) => r.trim()).filter(Boolean);
+    }
+
+    if (data.herNight !== undefined) {
+      updates.herNight = normalizeHerNightConfig(data.herNight);
     }
 
     const nextTemplateId = data.templateId || page.templateId;

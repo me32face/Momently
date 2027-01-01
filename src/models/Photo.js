@@ -70,6 +70,13 @@ const PhotoSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Optional scene role for Her Night: standard, first ("The day I knew"),
+    // secret (scratch-off task), or puzzle (3x3 swap puzzle).
+    photoRole: {
+      type: String,
+      enum: ['standard', 'first', 'secret', 'puzzle'],
+      default: 'standard',
+    },
   },
   {
     timestamps: true,

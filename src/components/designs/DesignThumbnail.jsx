@@ -16,6 +16,46 @@ export function DesignThumbnail({ design, className = 'h-44', animate = true }) 
   const isBlush = design?.templateId === 'blush_love_story';
   const isPartyPop = design?.templateId === 'party_pop';
   const isYearRewind = design?.templateId === 'year_rewind';
+  const isHerNight = design?.templateId === 'her_night';
+
+  if (isHerNight) {
+    return (
+      <div
+        className={`relative flex w-full flex-col items-center justify-center overflow-hidden p-4 text-center ${className}`}
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 110%, rgba(122,59,94,0.85) 0%, #3d1d5c 45%, #160a26 100%)',
+          color: '#fbf6f1',
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute left-6 top-5 h-1.5 w-1.5 rounded-full bg-[#fbf6f1]/85"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute right-8 top-7 h-1 w-1 rounded-full bg-[#e9c98c]"
+        />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-6 left-9 h-1 w-1 rounded-full bg-[#e58fa8]"
+        />
+        <svg width="26" height="26" viewBox="0 0 48 48" fill="none" className="mb-1.5" aria-hidden="true">
+          <path
+            d="M24 2 L27.8 18.8 L44 24 L27.8 29.2 L24 46 L20.2 29.2 L4 24 L20.2 18.8 Z"
+            fill="#e9c98c"
+            style={{ filter: 'drop-shadow(0 0 8px rgba(233,201,140,0.85))' }}
+          />
+        </svg>
+        <p className="font-display text-3xl font-medium italic leading-tight text-[#e9c98c]">
+          Her Night
+        </p>
+        <p className="mt-1 text-[10px] tracking-[0.14em] text-[#fbf6f1]/78">
+          Star sky · Letter · Games · Candles
+        </p>
+      </div>
+    );
+  }
 
   if (isYearRewind) {
     return (

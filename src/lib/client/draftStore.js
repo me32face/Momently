@@ -16,6 +16,20 @@ export const DEFAULT_DRAFT = {
   message: '',
   finalRevealText: '',
   reasons: [],
+  herNight: {
+    nickname: '',
+    lockedLine: '',
+    lanternLine: '',
+    heartsMessage: '',
+    wishPrompt: '',
+    wishDoneText: '',
+    endingLeadIn: '',
+    endingBridge: '',
+    promises: [],
+    enableHeartsTask: true,
+    enableScratchTask: true,
+    enablePuzzleTask: true,
+  },
   showCountdown: false,
   revealAtLocal: '',
 };
@@ -40,6 +54,13 @@ export function saveDraftFields(fields) {
       message: fields.message || '',
       finalRevealText: fields.finalRevealText || '',
       reasons: Array.isArray(fields.reasons) ? fields.reasons : [],
+      herNight: {
+        ...DEFAULT_DRAFT.herNight,
+        ...(fields.herNight || {}),
+        promises: Array.isArray(fields.herNight?.promises)
+          ? fields.herNight.promises
+          : [],
+      },
       showCountdown: Boolean(fields.showCountdown),
       revealAtLocal: fields.revealAtLocal || '',
       updatedAt: Date.now(),

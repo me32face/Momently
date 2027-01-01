@@ -15,6 +15,7 @@ import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
 import { PartyPop } from '@/components/templates/PartyPop';
 import { LastNightOf2026 } from '@/components/templates/LastNightOf2026';
+import { HerNightTemplate } from '@/components/templates/HerNightTemplate';
 
 export const dynamic = 'force-dynamic';
 
@@ -153,7 +154,7 @@ export default async function SurprisePage({ params }) {
   const [contentPage, photoDocs] = await Promise.all([
     Page.findById(gatePage._id)
       .select(
-        'recipientName recipientType recipientRelation senderName headline message finalRevealText reasons occasion'
+        'recipientName recipientType recipientRelation senderName headline message finalRevealText reasons herNight occasion'
       )
       .lean(),
     Photo.find({ pageId: gatePage._id }).sort({ order: 1, createdAt: 1 }).lean(),
@@ -170,6 +171,7 @@ export default async function SurprisePage({ params }) {
     caption: photo.caption || '',
     milestoneDate: photo.milestoneDate || '',
     selectedForHeart: Boolean(photo.selectedForHeart),
+    photoRole: photo.photoRole || 'standard',
     // Versioned URL changes immediately whenever passcode changes or page is disabled.
     previewUrl: `/api/surprise/${encodeURIComponent(gatePage.slug)}/photos/${photo._id.toString()}?v=${accessVersion}`,
   }));
@@ -183,6 +185,7 @@ export default async function SurprisePage({ params }) {
     headline: contentPage.headline || '',
     message: contentPage.message || '',
     finalRevealText: contentPage.finalRevealText || '',
+    herNight: contentPage.herNight || null,
   };
 
   if (gatePage.templateId === 'blush_love_story') {
@@ -206,6 +209,18 @@ export default async function SurprisePage({ params }) {
         message={pageData.message}
         finalRevealText={pageData.finalRevealText}
         photos={photos}
+        mode="full"
+        footerAction={<ReportButton slug={gatePage.slug} />}
+      />
+    );
+  }
+
+  if (gatePage.templateId === 'her_night') {
+    return (
+      <HerNightTemplate
+        data={pageData}
+        photos={photos}
+        reasons={Array.isArray(contentPage.reasons) ? contentPage.reasons.filter(Boolean) : []}
         mode="full"
         footerAction={<ReportButton slug={gatePage.slug} />}
       />

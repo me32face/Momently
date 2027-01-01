@@ -35,7 +35,9 @@ import { PhonePreview } from '@/components/editor/PhonePreview';
 import { SmartPhoto } from '@/components/ui/SmartPhoto';
 import { DesignPicker } from '@/components/editor/DesignPicker';
 import { ReasonsEditor } from '@/components/editor/ReasonsEditor';
+import { HerNightEditorFields } from '@/components/editor/HerNightEditorFields';
 import { PhotoLimitRequestBox } from '@/components/editor/PhotoLimitRequestBox';
+import { DEFAULT_HER_NIGHT_CONFIG } from '@/lib/validation/page';
 
 function toLocalDateTimeInput(isoString) {
   if (!isoString) return '';
@@ -72,6 +74,13 @@ export function EditPageClient({
     message: initialPage.message || '',
     finalRevealText: initialPage.finalRevealText || '',
     reasons: Array.isArray(initialPage.reasons) ? initialPage.reasons : [],
+    herNight: {
+      ...DEFAULT_HER_NIGHT_CONFIG,
+      ...(initialPage.herNight || {}),
+      promises: Array.isArray(initialPage.herNight?.promises)
+        ? initialPage.herNight.promises
+        : [],
+    },
     showCountdown: Boolean(initialPage.showCountdown),
     revealAtLocal: toLocalDateTimeInput(initialPage.revealAt),
   });
@@ -200,6 +209,17 @@ export function EditPageClient({
         message: draft.message.trim(),
         finalRevealText: draft.finalRevealText.trim(),
         reasons: (draft.reasons || []).map((r) => r.trim()).filter(Boolean),
+        herNight:
+          draft.templateId === 'her_night'
+            ? {
+                ...DEFAULT_HER_NIGHT_CONFIG,
+                ...(draft.herNight || {}),
+                promises: (draft.herNight?.promises || [])
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+                  .slice(0, LIMITS.MAX_PROMISES_PER_PAGE),
+              }
+            : undefined,
         showCountdown: Boolean(draft.showCountdown),
         revealAt:
           draft.showCountdown && draft.revealAtLocal
@@ -292,12 +312,24 @@ export function EditPageClient({
         body: JSON.stringify({
           caption: photo.caption || '',
           milestoneDate: photo.milestoneDate || '',
+          photoRole: photo.photoRole || 'standard',
         }),
       });
       const data = await response.json();
       if (!response.ok) {
         setError(data?.error || 'Could not update photo note.');
         return;
+      }
+      if (data?.photo?.photoRole && data.photo.photoRole !== 'standard') {
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.id === photo.id
+              ? { ...item, photoRole: data.photo.photoRole }
+              : item.photoRole === data.photo.photoRole
+                ? { ...item, photoRole: 'standard' }
+                : item
+          )
+        );
       }
       setStatusMessage('Photo note saved.');
     } catch {
@@ -726,6 +758,22 @@ export function EditPageClient({
                   reasons={draft.reasons || []}
                   onChange={(nextReasons) => updateField('reasons', nextReasons)}
                 />
+              ) : draft.templateId === 'her_night' ? (
+                <>
+                  <ReasonsEditor
+                    reasons={draft.reasons || []}
+                    onChange={(nextReasons) => updateField('reasons', nextReasons)}
+                    title="Things I love about you (5 stars)"
+                    subtitle="Up to 5 reasons that light up into a heart constellation"
+                    placeholder="e.g. The way your eyes light up over tiny details."
+                    addLabel="Add a star reason"
+                    maxItems={5}
+                  />
+                  <HerNightEditorFields
+                    value={draft.herNight}
+                    onChange={(nextConfig) => updateField('herNight', nextConfig)}
+                  />
+                </>
               ) : draft.templateId === 'year_rewind' ? (
                 <ReasonsEditor
                   reasons={draft.reasons || []}
@@ -1007,6 +1055,34 @@ export function EditPageClient({
                         />
 
                         <div className="flex flex-wrap items-center gap-2">
+                          {draft.templateId === 'her_night' ? (
+                            <select
+                              aria-label={`Scene role for photo ${index + 1}`}
+                              value={photo.photoRole || 'standard'}
+                              disabled={busy}
+                              onChange={(e) => {
+                                const nextRole = e.target.value;
+                                setPhotos((prev) =>
+                                  prev.map((item) => {
+                                    if (item.id === photo.id) {
+                                      return { ...item, photoRole: nextRole };
+                                    }
+                                    if (nextRole !== 'standard' && item.photoRole === nextRole) {
+                                      return { ...item, photoRole: 'standard' };
+                                    }
+                                    return item;
+                                  })
+                                );
+                              }}
+                              className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)]"
+                            >
+                              <option value="standard">Story photo</option>
+                              <option value="first">The day I knew</option>
+                              <option value="secret">Secret scratch photo</option>
+                              <option value="puzzle">Puzzle photo</option>
+                            </select>
+                          ) : null}
+
                           {draft.templateId === 'story_timeline' ||
                           draft.templateId === 'year_rewind' ? (
                             <input

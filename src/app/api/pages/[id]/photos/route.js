@@ -56,6 +56,7 @@ function serializePhoto(photo, pageId, accessVersion = 1) {
     milestoneDate: photo.milestoneDate || '',
     order: photo.order,
     selectedForHeart: Boolean(photo.selectedForHeart),
+    photoRole: photo.photoRole || 'standard',
     // Protected streaming route only — never expose Cloudinary URLs.
     previewUrl: `/api/pages/${pageId}/photos/${photo._id.toString()}?v=${accessVersion}`,
   };
@@ -137,6 +138,10 @@ export async function POST(request, { params }) {
   const milestoneDate = String(formData.get('milestoneDate') || '')
     .trim()
     .slice(0, 40);
+  const rawRole = String(formData.get('photoRole') || 'standard').trim();
+  const photoRole = ['standard', 'first', 'secret', 'puzzle'].includes(rawRole)
+    ? rawRole
+    : 'standard';
   const rawOrder = Number(formData.get('order'));
 
   let uploadedPublicId = null;
@@ -183,6 +188,13 @@ export async function POST(request, { params }) {
     const normalizedFormat = uploaded.format === 'jpg' ? 'jpeg' : uploaded.format;
     const finalBytes = Math.min(uploaded.bytes || buffer.length, LIMITS.MAX_PHOTO_BYTES);
 
+    if (photoRole !== 'standard') {
+      await Photo.updateMany(
+        { pageId: page._id, photoRole },
+        { $set: { photoRole: 'standard' } }
+      );
+    }
+
     const created = await Photo.create({
       pageId: page._id,
       chapterId: null,
@@ -196,6 +208,7 @@ export async function POST(request, { params }) {
         : validation.format,
       caption,
       milestoneDate,
+      photoRole,
       order,
     });
 

@@ -1,22 +1,34 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 const DEFAULT_VP = { vw: 390, vh: 844, isSideBySide: false };
+const HerNightEmbeddedContext = createContext(null);
+
+export function HerNightEmbeddedProvider({ value, children }) {
+  return (
+    <HerNightEmbeddedContext.Provider value={value}>
+      {children}
+    </HerNightEmbeddedContext.Provider>
+  );
+}
 
 /**
  * Tracks viewport dimensions (including mobile browser chrome / orientation changes)
  * so Polaroid frames and split layouts recalculate cleanly on rotation and resize.
+ * When rendered inside PhonePreview (embedded), uses fixed phone frame bounds.
  */
 export function useViewportSize() {
+  const embeddedBounds = useContext(HerNightEmbeddedContext);
   const [vp, setVp] = useState(DEFAULT_VP);
 
   useEffect(() => {
+    if (embeddedBounds) return undefined;
+
     function measure() {
       const vw = window.visualViewport?.width || window.innerWidth || 390;
       const vh = window.visualViewport?.height || window.innerHeight || 844;
-      // Short viewports or landscape phones switch to side-by-side (photo shrinks first).
       const isSideBySide = vh < 560 || (vw > vh && vh < 680);
       setVp({ vw, vh, isSideBySide });
     }
@@ -31,9 +43,9 @@ export function useViewportSize() {
       window.removeEventListener('orientationchange', measure);
       window.visualViewport?.removeEventListener('resize', measure);
     };
-  }, []);
+  }, [embeddedBounds]);
 
-  return vp;
+  return embeddedBounds || vp;
 }
 
 /**
@@ -256,12 +268,14 @@ export function SceneSplitStage({
   const { isSideBySide } = useViewportSize();
   const hasPhotos = photos && photos.length > 0;
 
+  const heightClass = useContext(HerNightEmbeddedContext) ? 'h-full' : 'h-dvh';
+
   if (!hasPhotos) {
     return (
       <section
         aria-label={ariaLabel}
         onClick={onClick}
-        className={`relative flex h-dvh flex-col items-center justify-center overflow-hidden px-6 py-14 text-center text-[#fbf6f1] ${className}`}
+        className={`relative flex ${heightClass} flex-col items-center justify-center overflow-hidden px-6 py-14 text-center text-[#fbf6f1] ${className}`}
       >
         {children}
       </section>
@@ -272,7 +286,7 @@ export function SceneSplitStage({
     <section
       aria-label={ariaLabel}
       onClick={onClick}
-      className={`relative flex h-dvh w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
+      className={`relative flex ${heightClass} w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
         isSideBySide
           ? 'flex-row items-center justify-center gap-5 sm:gap-8'
           : 'flex-col items-center justify-center gap-4 sm:gap-6'

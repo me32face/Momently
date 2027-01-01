@@ -7,6 +7,7 @@ import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
 import { PartyPop } from '@/components/templates/PartyPop';
 import { LastNightOf2026 } from '@/components/templates/LastNightOf2026';
+import { HerNightTemplate } from '@/components/templates/HerNightTemplate';
 import { SmartPhoto } from '@/components/ui/SmartPhoto';
 
 const OCCASION_LABELS = new Map(OCCASIONS.map((o) => [o.id, o.label]));
@@ -21,6 +22,7 @@ export function PhonePreview({ draft, theme, photos = [] }) {
   const isBlush = draft.templateId === 'blush_love_story';
   const isPartyPop = draft.templateId === 'party_pop';
   const isYearRewind = draft.templateId === 'year_rewind';
+  const isHerNight = draft.templateId === 'her_night';
   const themeVars = theme ? getThemeStyle(theme) : {};
   const occasionLabel = OCCASION_LABELS.get(draft.occasion) || 'Celebration';
   const recipient = draft.recipientName?.trim() || 'Someone special';
@@ -58,6 +60,13 @@ export function PhonePreview({ draft, theme, photos = [] }) {
               'May your cake stay tall and your Wi-Fi stay fast.'
             }
             photos={photos}
+            mode="embedded"
+          />
+        ) : isHerNight ? (
+          <HerNightTemplate
+            data={draft}
+            photos={photos}
+            reasons={(draft.reasons || []).filter((r) => r && r.trim())}
             mode="embedded"
           />
         ) : isYearRewind ? (
@@ -181,7 +190,14 @@ export function PhonePreview({ draft, theme, photos = [] }) {
                     </figure>
                   ))}
                 </div>
-              ) : isYearRewind ? (
+              ) : isHerNight ? (
+          <HerNightTemplate
+            data={draft}
+            photos={photos}
+            reasons={(draft.reasons || []).filter((r) => r && r.trim())}
+            mode="embedded"
+          />
+        ) : isYearRewind ? (
           <LastNightOf2026
             data={draft}
             photos={photos}

@@ -22,7 +22,7 @@ const HEART_LANES = [
  * Hearts stay strictly inside the lower field so they NEVER fall behind the text.
  * Every heart is >= 56px, Tab-focusable, and caught with click/tap/Enter/Space.
  */
-export function CatchHeartsTask({ unlockedMessage, isVisible = true, paused = false, onDone }) {
+export function CatchHeartsTask({ unlockedMessage, isVisible = true, paused = false, embedded = false, onDone }) {
   const shouldReduceMotion = useReducedMotion();
   const [caught, setCaught] = useState(0);
   const [respawns, setRespawns] = useState({});
@@ -60,7 +60,7 @@ export function CatchHeartsTask({ unlockedMessage, isVisible = true, paused = fa
   return (
     <section
       aria-label="Catch 10 falling hearts"
-      className="relative flex h-dvh w-full flex-col items-center overflow-hidden pt-14 pb-10 text-center text-[#fbf6f1]"
+      className={`relative flex ${embedded ? 'h-full' : 'h-dvh'} w-full flex-col items-center overflow-hidden pt-14 pb-10 text-center text-[#fbf6f1]`}
     >
       {/* Text sits strictly in its own upper band — hearts never fall behind it */}
       <div className="relative z-20 flex w-full max-w-sm shrink-0 flex-col items-center px-6">
@@ -175,7 +175,7 @@ export function CatchHeartsTask({ unlockedMessage, isVisible = true, paused = fa
  * Task 2 — Scratch to reveal a secret photo (real HTML5 canvas foil overlay).
  * Preserves natural aspect ratio (never cropped). Accessible button fallback included.
  */
-export function ScratchRevealTask({ photo, isVisible = true, paused = false, onDone }) {
+export function ScratchRevealTask({ photo, isVisible = true, paused = false, embedded = false, onDone }) {
   const shouldReduceMotion = useReducedMotion();
   const vp = useViewportSize();
   const canvasRef = useRef(null);
@@ -265,7 +265,7 @@ export function ScratchRevealTask({ photo, isVisible = true, paused = false, onD
   return (
     <section
       aria-label="Scratch to reveal a secret photo"
-      className={`relative flex h-dvh w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
+      className={`relative flex ${embedded ? 'h-full' : 'h-dvh'} w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
         vp.isSideBySide
           ? 'flex-row items-center justify-center gap-6 sm:gap-10'
           : 'flex-col items-center justify-center gap-4'
@@ -357,7 +357,7 @@ const INITIAL_SCRAMBLE = [4, 0, 7, 2, 8, 5, 1, 6, 3];
  * Task 3 — Put a photo back together (3x3 puzzle, tap two pieces to swap).
  * Uses exact natural aspectRatio + backgroundSize 300% so zero cropping occurs.
  */
-export function PhotoPuzzleTask({ photo, isVisible = true, paused = false, onDone }) {
+export function PhotoPuzzleTask({ photo, isVisible = true, paused = false, embedded = false, onDone }) {
   const vp = useViewportSize();
   const [tiles, setTiles] = useState(INITIAL_SCRAMBLE);
   const [selectedSlot, setSelectedSlot] = useState(null);
@@ -410,7 +410,7 @@ export function PhotoPuzzleTask({ photo, isVisible = true, paused = false, onDon
   return (
     <section
       aria-label="Put the photo puzzle back together"
-      className={`relative flex h-dvh w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
+      className={`relative flex ${embedded ? 'h-full' : 'h-dvh'} w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
         vp.isSideBySide
           ? 'flex-row items-center justify-center gap-6 sm:gap-10'
           : 'flex-col items-center justify-center gap-4'

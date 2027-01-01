@@ -11,6 +11,7 @@ import { MidnightEnvelope } from '@/components/templates/MidnightEnvelope';
 import { BlushLoveStory } from '@/components/templates/BlushLoveStory';
 import { PartyPop } from '@/components/templates/PartyPop';
 import { LastNightOf2026 } from '@/components/templates/LastNightOf2026';
+import { HerNightTemplate } from '@/components/templates/HerNightTemplate';
 
 export const metadata = {
   title: 'Owner preview — Momently',
@@ -48,6 +49,7 @@ export default async function OwnerPreviewPage({ params }) {
     caption: photo.caption || '',
     milestoneDate: photo.milestoneDate || '',
     selectedForHeart: Boolean(photo.selectedForHeart),
+    photoRole: photo.photoRole || 'standard',
     previewUrl: `/api/pages/${page._id.toString()}/photos/${photo._id.toString()}?v=${accessVersion}`,
   }));
 
@@ -73,6 +75,7 @@ export default async function OwnerPreviewPage({ params }) {
     headline: page.headline || '',
     message: page.message || '',
     finalRevealText: page.finalRevealText || '',
+    herNight: page.herNight || null,
   };
 
   return (
@@ -116,6 +119,14 @@ export default async function OwnerPreviewPage({ params }) {
           finalRevealText={pageData.finalRevealText}
           photos={photos}
           mode="full"
+        />
+      ) : page.templateId === 'her_night' ? (
+        <HerNightTemplate
+          data={pageData}
+          photos={photos}
+          reasons={Array.isArray(page.reasons) ? page.reasons.filter(Boolean) : []}
+          mode="full"
+          hasTopBar
         />
       ) : page.templateId === 'year_rewind' ? (
         <LastNightOf2026

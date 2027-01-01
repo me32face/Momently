@@ -53,6 +53,7 @@ export default async function EditPage({ params }) {
     milestoneDate: photo.milestoneDate || '',
     order: photo.order,
     selectedForHeart: Boolean(photo.selectedForHeart),
+    photoRole: photo.photoRole || 'standard',
     previewUrl: `/api/pages/${page._id.toString()}/photos/${photo._id.toString()}?v=${accessVersion}`,
   }));
 

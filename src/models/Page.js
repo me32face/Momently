@@ -106,6 +106,73 @@ const PageSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    // Optional customizable fields for "Her Night" (partner birthday).
+    herNight: {
+      nickname: {
+        type: String,
+        trim: true,
+        maxlength: 80,
+        default: '',
+      },
+      lockedLine: {
+        type: String,
+        trim: true,
+        maxlength: LIMITS.MAX_HER_NIGHT_LINE_LENGTH,
+        default: '',
+      },
+      lanternLine: {
+        type: String,
+        trim: true,
+        maxlength: LIMITS.MAX_HER_NIGHT_LINE_LENGTH,
+        default: '',
+      },
+      heartsMessage: {
+        type: String,
+        trim: true,
+        maxlength: LIMITS.MAX_CAPTION_LENGTH,
+        default: '',
+      },
+      wishPrompt: {
+        type: String,
+        trim: true,
+        maxlength: LIMITS.MAX_HER_NIGHT_LINE_LENGTH,
+        default: '',
+      },
+      wishDoneText: {
+        type: String,
+        trim: true,
+        maxlength: LIMITS.MAX_HER_NIGHT_LINE_LENGTH,
+        default: '',
+      },
+      endingLeadIn: {
+        type: String,
+        trim: true,
+        maxlength: LIMITS.MAX_HER_NIGHT_LINE_LENGTH,
+        default: '',
+      },
+      endingBridge: {
+        type: String,
+        trim: true,
+        maxlength: LIMITS.MAX_HER_NIGHT_LINE_LENGTH,
+        default: '',
+      },
+      promises: {
+        type: [String],
+        default: [],
+      },
+      enableHeartsTask: {
+        type: Boolean,
+        default: true,
+      },
+      enableScratchTask: {
+        type: Boolean,
+        default: true,
+      },
+      enablePuzzleTask: {
+        type: Boolean,
+        default: true,
+      },
+    },
     // Always stored in UTC. Server never reveals content or photos before revealAt.
     revealAt: {
       type: Date,

@@ -40,7 +40,7 @@ export function splitNoteIntoParts(note = '') {
  * Dark quiet sky, one pulsing star in empty space.
  * "Someone made tonight for you." Soft hint appears after 4 seconds.
  */
-export function Scene1LockedSky({ onUnlock }) {
+export function Scene1LockedSky({ onUnlock, lockedLine = 'Someone made tonight for you.', embedded = false }) {
   const shouldReduceMotion = useReducedMotion();
   const [showHint, setShowHint] = useState(false);
 
@@ -52,7 +52,7 @@ export function Scene1LockedSky({ onUnlock }) {
   return (
     <section
       aria-label="Locked night sky"
-      className="relative flex h-dvh flex-col items-center justify-center px-6 text-center text-[#fbf6f1]"
+      className={`relative flex ${embedded ? 'h-full' : 'h-dvh'} flex-col items-center justify-center px-6 text-center text-[#fbf6f1]`}
     >
       <motion.button
         type="button"
@@ -87,9 +87,9 @@ export function Scene1LockedSky({ onUnlock }) {
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.25 }}
-        className="mt-8 max-w-xs font-display text-2xl italic tracking-wide text-[#fbf6f1]/92 sm:text-3xl"
+        className="mt-8 max-w-xs break-words font-display text-2xl italic tracking-wide text-[#fbf6f1]/92 sm:text-3xl"
       >
-        Someone made tonight for you.
+        {lockedLine}
       </motion.p>
 
       <motion.p
@@ -188,6 +188,7 @@ export function Scene2Hello({
  * "Before you make a wish…", paired with one large Polaroid when available.
  */
 export function Scene3Lantern({
+  lanternLine = 'Before you make a wish…',
   photos = [],
   paused = false,
   isVisible = true,
@@ -270,11 +271,11 @@ export function Scene3Lantern({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: shouldReduceMotion ? 0.1 : 0.65, duration: 0.9 }}
-          className={`relative z-10 mt-3 max-w-xs font-display italic leading-snug text-[#fbf6f1] ${
+          className={`relative z-10 mt-3 max-w-xs break-words font-display italic leading-snug text-[#fbf6f1] ${
             hasPhotos ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'
           }`}
         >
-          Before you make a wish…
+          {lanternLine}
         </motion.p>
       </motion.div>
     </SceneSplitStage>

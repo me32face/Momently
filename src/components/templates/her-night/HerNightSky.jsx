@@ -32,12 +32,15 @@ const NEAR_STARS = [
  * of twinkling stars. Transitions softly from locked darkness to lit night,
  * and supports a 1-second blackout during Scene 9 candle blow-out.
  */
-export function HerNightSky({ lit = false, blackout = false, animate = true }) {
+export function HerNightSky({ lit = false, blackout = false, animate = true, embedded = false }) {
   const shouldReduceMotion = useReducedMotion();
   const twinkle = animate && !shouldReduceMotion;
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none ${embedded ? 'absolute' : 'fixed'} inset-0 z-0 overflow-hidden`}
+    >
       {/* Base deep locked night */}
       <div className="absolute inset-0 bg-[#0b0514]" />
 

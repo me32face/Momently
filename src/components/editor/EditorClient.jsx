@@ -44,6 +44,7 @@ import { PhonePreview } from '@/components/editor/PhonePreview';
 import { SmartPhoto } from '@/components/ui/SmartPhoto';
 import { DesignPicker } from '@/components/editor/DesignPicker';
 import { ReasonsEditor } from '@/components/editor/ReasonsEditor';
+import { HerNightEditorFields } from '@/components/editor/HerNightEditorFields';
 
 function generateLocalId() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -385,6 +386,7 @@ export function EditorClient({
           bytes: compressed.bytes,
           caption: '',
           milestoneDate: '',
+          photoRole: 'standard',
           order: nextOrder,
         };
         nextOrder += 1;
@@ -406,25 +408,34 @@ export function EditorClient({
   }
 
   async function handlePhotoMetaChange(photoId, field, value) {
-    setPhotos((prev) =>
-      prev.map((item) => {
-        if (item.id !== photoId) return item;
-        const updated = { ...item, [field]: value };
-        saveDraftPhoto({
-          id: updated.id,
-          blob: updated.blob,
-          fileName: updated.fileName,
-          mimeType: updated.mimeType,
-          width: updated.width,
-          height: updated.height,
-          bytes: updated.bytes,
-          caption: updated.caption,
-          milestoneDate: updated.milestoneDate,
-          order: updated.order,
+    const nextPhotos = photos.map((item) => {
+      if (item.id === photoId) {
+        return { ...item, [field]: value };
+      }
+      if (field === 'photoRole' && value !== 'standard' && item.photoRole === value) {
+        return { ...item, photoRole: 'standard' };
+      }
+      return item;
+    });
+    setPhotos(nextPhotos);
+
+    for (const item of nextPhotos) {
+      if (!item.uploaded && item.blob) {
+        await saveDraftPhoto({
+          id: item.id,
+          blob: item.blob,
+          fileName: item.fileName,
+          mimeType: item.mimeType,
+          width: item.width,
+          height: item.height,
+          bytes: item.bytes,
+          caption: item.caption,
+          milestoneDate: item.milestoneDate,
+          photoRole: item.photoRole || 'standard',
+          order: item.order,
         }).catch(() => {});
-        return updated;
-      })
-    );
+      }
+    }
   }
 
   async function handleRemovePhoto(photoId) {
@@ -449,6 +460,7 @@ export function EditorClient({
           bytes: item.bytes,
           caption: item.caption,
           milestoneDate: item.milestoneDate,
+          photoRole: item.photoRole || 'standard',
           order: item.order,
         });
       }
@@ -475,6 +487,7 @@ export function EditorClient({
           bytes: item.bytes,
           caption: item.caption,
           milestoneDate: item.milestoneDate,
+          photoRole: item.photoRole || 'standard',
           order: item.order,
         });
       }
@@ -519,6 +532,7 @@ export function EditorClient({
         bytes: replacement.bytes,
         caption: replacement.caption,
         milestoneDate: replacement.milestoneDate,
+        photoRole: replacement.photoRole || 'standard',
         order: replacement.order,
       });
 
@@ -608,6 +622,17 @@ export function EditorClient({
             message: draft.message.trim(),
             finalRevealText: draft.finalRevealText.trim(),
             reasons: (draft.reasons || []).map((r) => r.trim()).filter(Boolean),
+            herNight:
+              draft.templateId === 'her_night'
+                ? {
+                    ...DEFAULT_DRAFT.herNight,
+                    ...(draft.herNight || {}),
+                    promises: (draft.herNight?.promises || [])
+                      .map((p) => p.trim())
+                      .filter(Boolean)
+                      .slice(0, LIMITS.MAX_PROMISES_PER_PAGE),
+                  }
+                : undefined,
             showCountdown: Boolean(draft.showCountdown),
             revealAt: revealAtUtc,
             passcode,
@@ -634,6 +659,7 @@ export function EditorClient({
         formData.append('photo', photo.blob, photo.fileName || 'photo.webp');
         formData.append('caption', photo.caption || '');
         formData.append('milestoneDate', photo.milestoneDate || '');
+        formData.append('photoRole', photo.photoRole || 'standard');
         formData.append('order', String(photos.indexOf(photo)));
 
         const uploadResponse = await fetch(`/api/pages/${pageRecord.id}/photos`, {
@@ -947,6 +973,22 @@ export function EditorClient({
                 reasons={draft.reasons || []}
                 onChange={(nextReasons) => updateField('reasons', nextReasons)}
               />
+            ) : draft.templateId === 'her_night' ? (
+              <>
+                <ReasonsEditor
+                  reasons={draft.reasons || []}
+                  onChange={(nextReasons) => updateField('reasons', nextReasons)}
+                  title="Things I love about you (5 stars)"
+                  subtitle="Up to 5 reasons that light up into a heart constellation"
+                  placeholder="e.g. The way your eyes light up over tiny details."
+                  addLabel="Add a star reason"
+                  maxItems={5}
+                />
+                <HerNightEditorFields
+                  value={draft.herNight}
+                  onChange={(nextConfig) => updateField('herNight', nextConfig)}
+                />
+              </>
             ) : draft.templateId === 'year_rewind' ? (
               <ReasonsEditor
                 reasons={draft.reasons || []}
@@ -1098,6 +1140,23 @@ export function EditorClient({
                         placeholder="Short caption (optional)"
                         className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)]"
                       />
+
+                      {draft.templateId === 'her_night' ? (
+                        <select
+                          aria-label={`Scene role for photo ${index + 1}`}
+                          value={photo.photoRole || 'standard'}
+                          disabled={photo.uploaded || publishing}
+                          onChange={(e) =>
+                            handlePhotoMetaChange(photo.id, 'photoRole', e.target.value)
+                          }
+                          className="w-full rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--text)]"
+                        >
+                          <option value="standard">Story photo</option>
+                          <option value="first">The day I knew (polaroid develop)</option>
+                          <option value="secret">Secret photo (scratch game)</option>
+                          <option value="puzzle">Puzzle photo (3×3 game)</option>
+                        </select>
+                      ) : null}
 
                       {draft.templateId === 'story_timeline' || draft.templateId === 'year_rewind' ? (
                         <input

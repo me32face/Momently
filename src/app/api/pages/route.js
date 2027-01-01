@@ -4,7 +4,7 @@ import { requireApiUser } from '@/lib/auth/guards';
 import { connectDB } from '@/lib/db';
 import { ensureSeedThemes } from '@/lib/themes/seedDb';
 import { hashPasscode } from '@/lib/security/passcode';
-import { createPageSchema, serializeOwnerPage } from '@/lib/validation/page';
+import { createPageSchema, normalizeHerNightConfig, serializeOwnerPage } from '@/lib/validation/page';
 import { LIVE_TEMPLATE_IDS } from '@/lib/designs/catalog';
 import {
   getEffectivePageLimit,
@@ -141,6 +141,7 @@ export async function POST(request) {
       message: data.message,
       finalRevealText: data.finalRevealText,
       reasons: (data.reasons || []).map((r) => r.trim()).filter(Boolean),
+      herNight: normalizeHerNightConfig(data.herNight),
       showCountdown: data.showCountdown,
       revealAt: revealAtDate,
       passcodeRequired: true,

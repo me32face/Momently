@@ -20,6 +20,7 @@ const updatePhotoMetaSchema = z.object({
   milestoneDate: z.string().trim().max(40).optional(),
   order: z.number().int().min(0).max(50).optional(),
   selectedForHeart: z.boolean().optional(),
+  photoRole: z.enum(['standard', 'first', 'secret', 'puzzle']).optional(),
 });
 
 export const runtime = 'nodejs';
@@ -157,6 +158,16 @@ export async function PATCH(request, { params }) {
       updates.selectedForHeart = parsed.data.selectedForHeart;
     }
 
+    if (parsed.data.photoRole !== undefined) {
+      if (parsed.data.photoRole !== 'standard') {
+        await Photo.updateMany(
+          { pageId: photo.pageId, photoRole: parsed.data.photoRole, _id: { $ne: photo._id } },
+          { $set: { photoRole: 'standard' } }
+        );
+      }
+      updates.photoRole = parsed.data.photoRole;
+    }
+
     const updated = await Photo.findByIdAndUpdate(
       photo._id,
       { $set: updates },
@@ -170,6 +181,7 @@ export async function PATCH(request, { params }) {
         milestoneDate: updated.milestoneDate || '',
         order: updated.order,
         selectedForHeart: Boolean(updated.selectedForHeart),
+        photoRole: updated.photoRole || 'standard',
       },
     });
   } catch (error) {
@@ -315,6 +327,7 @@ export async function PUT(request, { params }) {
         milestoneDate: updated.milestoneDate || '',
         order: updated.order,
         selectedForHeart: Boolean(updated.selectedForHeart),
+        photoRole: updated.photoRole || 'standard',
         // Cache-busting query forces immediate refresh of the replaced image in the editor.
         previewUrl: `/api/pages/${photo.pageId.toString()}/photos/${updated._id.toString()}?v=${accessVersion}&u=${Date.now()}`,
       },

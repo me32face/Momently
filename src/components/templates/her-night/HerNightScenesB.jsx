@@ -18,7 +18,7 @@ function getPhotoAspect(photo) {
  * Single large uncropped Polaroid develops smoothly from pale blank paper to clear,
  * responsive to screen size and rotation (side by side on short/landscape screens).
  */
-export function Scene5FirstPhoto({ photo, onOpenPhoto }) {
+export function Scene5FirstPhoto({ photo, embedded = false, onOpenPhoto }) {
   const shouldReduceMotion = useReducedMotion();
   const vp = useViewportSize();
   if (!photo) return null;
@@ -34,7 +34,7 @@ export function Scene5FirstPhoto({ photo, onOpenPhoto }) {
   return (
     <section
       aria-label="The day I knew"
-      className={`relative flex h-dvh w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
+      className={`relative flex ${embedded ? 'h-full' : 'h-dvh'} w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
         vp.isSideBySide
           ? 'flex-row-reverse items-center justify-center gap-6 sm:gap-10'
           : 'flex-col items-center justify-center gap-4'
@@ -107,7 +107,7 @@ const STACK_TILTS = [-2.6, 2.2, -1.8, 2.0, -2.2, 1.4];
  * Up to 6 uncropped Polaroids drop in one by one with captions, gather into
  * a gentle tilted stack, and continue automatically (or via Continue).
  */
-export function Scene6Moments({ photos = [], totalCount = 0, paused = false, isVisible = true, onOpenPhoto, onDone }) {
+export function Scene6Moments({ photos = [], totalCount = 0, paused = false, isVisible = true, embedded = false, onOpenPhoto, onDone }) {
   const shouldReduceMotion = useReducedMotion();
   const vp = useViewportSize();
   const shown = photos.slice(0, 6);
@@ -143,7 +143,7 @@ export function Scene6Moments({ photos = [], totalCount = 0, paused = false, isV
   return (
     <section
       aria-label="Our moments"
-      className={`relative flex h-dvh w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
+      className={`relative flex ${embedded ? 'h-full' : 'h-dvh'} w-full overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1] sm:px-8 ${
         vp.isSideBySide
           ? 'flex-row items-center justify-center gap-6 sm:gap-10'
           : 'flex-col items-center justify-center gap-3'
@@ -246,7 +246,7 @@ export function Scene6Moments({ photos = [], totalCount = 0, paused = false, isV
  * Memory Moment — calm intermediate scene showing 3 to 4 uncropped Polaroids
  * woven naturally between the main scenes when there are many photos.
  */
-export function MemoryMomentScene({ photos = [], onOpenPhoto }) {
+export function MemoryMomentScene({ photos = [], embedded = false, onOpenPhoto }) {
   const shouldReduceMotion = useReducedMotion();
   const vp = useViewportSize();
   if (!photos || photos.length === 0) return null;
@@ -262,7 +262,7 @@ export function MemoryMomentScene({ photos = [], onOpenPhoto }) {
   return (
     <section
       aria-label="Memory moment"
-      className="relative flex h-dvh flex-col items-center justify-center overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1]"
+      className={`relative flex ${embedded ? 'h-full' : 'h-dvh'} flex-col items-center justify-center overflow-hidden px-5 pt-14 pb-11 text-center text-[#fbf6f1]`}
     >
       <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.28em] text-[#e9c98c]/82">
         A few more memories
@@ -651,12 +651,16 @@ const SPARKS = [
  * → large gold italic "Happy Birthday, my love." + sender name + golden sparks + Replay.
  */
 export function Scene10Ending({
+  leadIn = 'Every star, every photo, every wish…',
+  bridge = '…they all lead back to you.',
   finalLine = 'Happy Birthday, my love.',
-  senderName = 'Akshay',
+  senderName = '',
   photos = [],
   totalPhotosCount = 0,
   paused = false,
   isVisible = true,
+  embedded = false,
+  footerAction = null,
   onOpenPhoto,
   onSeeAll,
   onReplay,
@@ -679,7 +683,7 @@ export function Scene10Ending({
   }
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden">
+    <div className={`relative ${embedded ? 'h-full' : 'h-dvh'} w-full overflow-hidden`}>
       {beat === 2 && !shouldReduceMotion && isVisible ? (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           {SPARKS.map((sp, idx) => (
@@ -716,11 +720,11 @@ export function Scene10Ending({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9 }}
-              className={`font-display italic leading-snug text-[#fbf6f1]/92 ${
+              className={`break-words font-display italic leading-snug text-[#fbf6f1]/92 ${
                 hasPhotos ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'
               }`}
             >
-              Every star, every photo, every wish…
+              {leadIn}
             </motion.p>
           ) : null}
 
@@ -730,11 +734,11 @@ export function Scene10Ending({
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.9 }}
-              className={`font-display italic leading-snug text-[#e9c98c] ${
+              className={`break-words font-display italic leading-snug text-[#e9c98c] ${
                 hasPhotos ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-4xl'
               }`}
             >
-              …they all lead back to you.
+              {bridge}
             </motion.p>
           ) : null}
 
@@ -781,6 +785,8 @@ export function Scene10Ending({
                   </button>
                 ) : null}
               </div>
+
+              {footerAction ? <div className="mt-4">{footerAction}</div> : null}
             </motion.div>
           ) : null}
         </div>

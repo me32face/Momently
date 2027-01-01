@@ -34,6 +34,12 @@ const DESIGN_STATUS_BY_SLUG = {
     demoHref: '/demo/year-rewind',
     suitsLabel: 'Partners, friends & family · New Year',
   },
+  'her-night': {
+    live: true,
+    previewAvailable: true,
+    demoHref: '/demo/her-night',
+    suitsLabel: 'Partners · Quiet, magical birthday',
+  },
   'candlelit-obsidian': {
     live: false,
     previewAvailable: true,

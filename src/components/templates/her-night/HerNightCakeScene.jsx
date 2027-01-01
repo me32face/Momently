@@ -16,9 +16,12 @@ const HOLD_MS = 1200;
  * Uses SceneSplitStage so any featured photo stays large and never overlaps the cake.
  */
 export function Scene9MakeAWish({
+  wishPrompt = 'Make a wish…',
+  wishDoneText = 'May every quiet wish come true.',
   photos = [],
   paused = false,
   isVisible = true,
+  embedded = false,
   onBlackoutChange,
   onOpenPhoto,
   onDone,
@@ -147,7 +150,7 @@ export function Scene9MakeAWish({
   }
 
   return (
-    <div className="relative h-dvh w-full overflow-hidden">
+    <div className={`relative ${embedded ? 'h-full' : 'h-dvh'} w-full overflow-hidden`}>
       <HerNightFireworksCanvas
         ref={canvasRef}
         active={stage === 'celebrating'}
@@ -208,7 +211,7 @@ export function Scene9MakeAWish({
                 hasPhotos ? 'mb-1.5 text-2xl sm:text-3xl' : 'mb-4 text-3xl sm:text-4xl'
               }`}
             >
-              Make a wish…
+              {wishPrompt}
             </motion.p>
           ) : (
             <motion.p
@@ -219,7 +222,7 @@ export function Scene9MakeAWish({
                 hasPhotos ? 'mb-1.5 text-2xl sm:text-3xl' : 'mb-4 text-3xl sm:text-4xl'
               }`}
             >
-              May every quiet wish come true.
+              {wishDoneText}
             </motion.p>
           )}
 

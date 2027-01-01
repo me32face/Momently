@@ -14,10 +14,11 @@ export function ReasonsEditor({
   subtitle,
   placeholder = 'e.g. Your laugh makes even rainy Mondays feel bright.',
   addLabel = 'Add a reason',
+  maxItems = LIMITS.MAX_REASONS_PER_PAGE,
 }) {
   const items = Array.isArray(reasons) ? reasons : [];
   const helperText =
-    subtitle || `Short notes they can tap to flip open · Up to ${LIMITS.MAX_REASONS_PER_PAGE}`;
+    subtitle || `Short notes they can tap to flip open · Up to ${maxItems}`;
 
   function handleUpdate(index, value) {
     const next = items.map((item, idx) => (idx === index ? value : item));
@@ -25,7 +26,7 @@ export function ReasonsEditor({
   }
 
   function handleAdd() {
-    if (items.length >= LIMITS.MAX_REASONS_PER_PAGE) return;
+    if (items.length >= maxItems) return;
     onChange([...items, '']);
   }
 
@@ -42,7 +43,7 @@ export function ReasonsEditor({
         </div>
 
         <span className="rounded-full bg-[var(--surface-elevated)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-          {items.length} / {LIMITS.MAX_REASONS_PER_PAGE}
+          {items.length} / {maxItems}
         </span>
       </div>
 
@@ -76,7 +77,7 @@ export function ReasonsEditor({
 
       <button
         type="button"
-        disabled={items.length >= LIMITS.MAX_REASONS_PER_PAGE}
+        disabled={items.length >= maxItems}
         onClick={handleAdd}
         className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg)] px-3.5 py-1.5 text-xs font-medium text-[var(--text)] hover:bg-[var(--surface-elevated)] disabled:opacity-45"
       >
